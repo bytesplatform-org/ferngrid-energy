@@ -2,13 +2,15 @@
 
 import Image from "next/image";
 import { useRef } from "react";
-import { ABOUT, ABOUT_FRAGMENTS, SITE } from "@/lib/content";
+import { ABOUT, ABOUT_FRAGMENTS } from "@/lib/content";
 import { gsap, useGSAP, MQ } from "../motion/gsap";
 import { introPending, onIntro } from "../motion/intro";
+import { markWords } from "../ui/primitives";
 import banner from "@/public/images/home-banner.webp";
 
 /** The founding sentence, coming into focus once the title has flown past. */
-const FOUNDING = `${ABOUT.expertise.paragraphs[0].split(". ")[0]}.`;
+/** The founding sentence behind the title, with its highlighted phrases. */
+const FOUNDING = markWords(ABOUT.hero.statement, ABOUT.hero.highlights);
 const DRIFT = 26;
 const TEXT_DRIFT = 10;
 
@@ -235,12 +237,12 @@ export function AboutHero() {
             aria-hidden
             className="font-display absolute inset-x-0 top-1/2 mx-auto hidden max-w-[22ch] -translate-y-1/2 px-5 text-center motion-safe:[.js_&]:block text-[clamp(1.9rem,4.4vw,4.6rem)] leading-[1.05] text-balance text-paper"
           >
-            {FOUNDING.split(" ").map((w, i) => (
+            {FOUNDING.map(({ w, hi }, i) => (
               <span key={i}>
                 {i > 0 && " "}
                 <span
                   data-ah-line-word
-                  className={`inline-block opacity-[0.08] blur-[6px] ${w.startsWith("2026") ? "text-fern" : ""}`}
+                  className={`inline-block opacity-[0.08] blur-[6px] ${hi ? "text-fern" : ""}`}
                 >
                   {w}
                 </span>
@@ -259,7 +261,7 @@ export function AboutHero() {
           {/* Bottom bar */}
           <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 px-5 pb-6 md:gap-8 md:px-10 md:pb-10">
             <p data-ah-meta className="text-label text-paper/70">
-              {SITE.name}
+              {ABOUT.hero.label}
             </p>
             <span
               data-ah-rule

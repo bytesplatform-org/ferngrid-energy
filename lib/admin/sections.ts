@@ -39,9 +39,19 @@ export const SECTIONS: Record<ContentPageId, Section[]> = {
     { id: "media", label: "Images & Video", where: "Home page media", paths: [] },
   ],
   about: [
-    { id: "expertise", label: "Power Systems Expertise", where: "About · Built on Power Systems Expertise", paths: [["about", "title"], ["about", "expertise"]] },
-    { id: "trust", label: "Engineering You Can Trust", where: "About · trust section", paths: [["about", "trust"]] },
-    { id: "highlights", label: "Highlights", where: "About · large type and labels", paths: [["aboutFragments"]] },
+    {
+      id: "hero",
+      label: "Hero",
+      where: "About · the title, the founding sentence behind it, and the bottom bar",
+      paths: [["about", "title"], ["about", "hero"], ["aboutFragments", "founded"], ["aboutFragments", "year"]],
+    },
+    {
+      id: "expertise",
+      label: "Expertise",
+      where: "About · Built on Power Systems Expertise (three steps)",
+      paths: [["about", "expertise"], ["aboutFragments", "decade"], ["aboutFragments", "sectors"], ["aboutFragments", "combine"]],
+    },
+    { id: "trust", label: "Trust", where: "About · Engineering You Can Trust", paths: [["about", "trust"], ["aboutFragments", "verbs"]] },
     { id: "media", label: "Images", where: "About page media", paths: [] },
   ],
   nerc: [

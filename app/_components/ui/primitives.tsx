@@ -2,6 +2,8 @@ import type Link from "next/link";
 import { TransitionLink } from "./transition-link";
 import type { ComponentProps, ReactNode } from "react";
 
+export { markWords, splitPhrases } from "@/lib/text";
+
 export function cx(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
 }

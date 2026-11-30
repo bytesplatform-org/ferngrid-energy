@@ -218,6 +218,14 @@ export const FEST_MODEL: readonly FestNode[] = [
 
 export const ABOUT = {
   title: "About Us",
+  /** Hero extras: the founding sentence shown behind the title, and the label in the bottom bar. */
+  hero: {
+    statement:
+      "Founded in 2026, FernGrid Energy brings more than a decade of power industry experience to the development of reliable, practical power systems software.",
+    /** Phrases in the statement set in fern. */
+    highlights: ["2026"],
+    label: "FernGrid Energy LLC",
+  },
   expertise: {
     heading: "Built on Power Systems Expertise",
     paragraphs: [
@@ -228,12 +236,11 @@ export const ABOUT = {
   },
   trust: {
     heading: "Engineering You Can Trust",
-    /** Split around the phrase the live page underlines. */
-    before:
-      "While our team has experience applying Data Science, Machine Learning, and Artificial Intelligence techniques, FernGrid Energy’s Fuel and Energy Security Tool (FEST) is built on a firm foundation of power systems engineering expertise. FEST was written, developed, and tested by a Power Systems Engineer with ",
-    emphasis: "no assistance from Large Language Models (LLMs)",
-    after:
-      ". Customers can trust that our software is built with a deep understanding of power system operations, reliability requirements, and the practical needs of the industry.",
+    /** Phrases in the heading set in fern. */
+    highlights: ["Trust"],
+    body: "While our team has experience applying Data Science, Machine Learning, and Artificial Intelligence techniques, FernGrid Energy’s Fuel and Energy Security Tool (FEST) is built on a firm foundation of power systems engineering expertise. FEST was written, developed, and tested by a Power Systems Engineer with no assistance from Large Language Models (LLMs). Customers can trust that our software is built with a deep understanding of power system operations, reliability requirements, and the practical needs of the industry.",
+    /** Phrases in the paragraph the live page underlines. */
+    underlines: ["no assistance from Large Language Models (LLMs)"],
   },
 } as const;
 

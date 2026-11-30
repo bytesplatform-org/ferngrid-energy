@@ -21,14 +21,14 @@ export function SharedNote({ children, href, cta }: { children: React.ReactNode;
 }
 
 /** Warns when a phrase meant to be highlighted no longer appears in its paragraph. */
-export function PhraseCheck({ text, phrases }: { text: string; phrases: string[] }) {
+export function PhraseCheck({ text, phrases, effect = "highlighted" }: { text: string; phrases: string[]; effect?: string }) {
   const missing = phrases.filter((p) => p.trim() && !text.includes(p));
   if (!missing.length) return null;
   return (
     <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[13px] text-amber-800">
       <AlertTriangle className="mt-px size-4 shrink-0" />
       <p>
-        Not found in the paragraph, so {missing.length === 1 ? "it" : "they"} won&apos;t be highlighted:{" "}
+        Not found in the paragraph, so {missing.length === 1 ? "it" : "they"} won&apos;t be {effect}:{" "}
         {missing.map((m, i) => (
           <span key={i}>
             {i > 0 && ", "}“<span className="font-medium">{m}</span>”

@@ -5,7 +5,7 @@ import { Fragment, useRef, useState } from "react";
 import { ABOUT, ABOUT_FRAGMENTS } from "@/lib/content";
 import { ArcSurface } from "../motion/arc-surface";
 import { gsap, ScrollTrigger, SplitText, useGSAP, MQ } from "../motion/gsap";
-import { cx } from "../ui/primitives";
+import { cx, markWords, splitPhrases } from "../ui/primitives";
 import towerImg from "@/public/images/powerlines.webp";
 
 /** Scroll distance (viewport heights) the story stays pinned for. */
@@ -18,23 +18,32 @@ const COVER_VH = 1;
 /** Scroll distance (viewport heights) of the approach, from "top 80%" to the pin. */
 const APPROACH_VH = 0.8;
 
-const { heading, before, emphasis, after } = ABOUT.trust;
+const { heading } = ABOUT.trust;
+/** The paragraph cut around its underlined phrases (ABOUT.trust.underlines). */
+const BODY = splitPhrases(ABOUT.trust.body, ABOUT.trust.underlines);
+/** The heading as words, ABOUT.trust.highlights in fern. */
+const HEADING = markWords(heading, ABOUT.trust.highlights);
 
 function Body({ emph }: { emph?: boolean }) {
   return (
     <>
-      {before}
-      <span
-        data-emph={emph || undefined}
-        className={cx(
-          emph
-            ? "bg-[linear-gradient(rgb(135_169_107/0.55),rgb(135_169_107/0.55))] bg-[length:0%_0.42em] bg-[position:0_92%] bg-no-repeat text-paper"
-            : "underline decoration-fern decoration-2 underline-offset-4",
-        )}
-      >
-        {emphasis}
-      </span>
-      {after}
+      {BODY.map((run, i) =>
+        run.hit ? (
+          <span
+            key={i}
+            data-emph={emph || undefined}
+            className={cx(
+              emph
+                ? "bg-[linear-gradient(rgb(135_169_107/0.55),rgb(135_169_107/0.55))] bg-[length:0%_0.42em] bg-[position:0_92%] bg-no-repeat text-paper"
+                : "underline decoration-fern decoration-2 underline-offset-4",
+            )}
+          >
+            {run.text}
+          </span>
+        ) : (
+          <Fragment key={i}>{run.text}</Fragment>
+        ),
+      )}
     </>
   );
 }
@@ -305,7 +314,7 @@ export function TrustStory() {
               className="absolute inset-0 flex items-center justify-center px-5 text-center"
             >
               <p className="font-condensed text-[clamp(3.2rem,11vw,12rem)] leading-[0.86] text-paper uppercase">
-                {heading.split(" ").map((w, i) => (
+                {HEADING.map(({ w, hi }, i) => (
                   <Fragment key={i}>
                     {i > 0 && " "}
                     <span className="inline-block overflow-hidden pb-[0.04em] align-bottom">
@@ -313,7 +322,7 @@ export function TrustStory() {
                         data-big-word
                         className={cx(
                           "inline-block",
-                          w === "Trust" && "text-fern",
+                          hi && "text-fern",
                         )}
                       >
                         {w}
@@ -351,7 +360,7 @@ export function TrustStory() {
                 id="trust-title"
                 className="font-condensed text-[clamp(2.2rem,4.6vw,5rem)] leading-[0.9] text-paper uppercase"
               >
-                {heading.split(" ").map((w, i) => (
+                {HEADING.map(({ w, hi }, i) => (
                   <Fragment key={i}>
                     {i > 0 && " "}
                     <span className="inline-block overflow-hidden pb-[0.05em] align-bottom">
@@ -359,7 +368,7 @@ export function TrustStory() {
                         data-small-word
                         className={cx(
                           "inline-block",
-                          w === "Trust" && "text-fern",
+                          hi && "text-fern",
                         )}
                       >
                         {w}
