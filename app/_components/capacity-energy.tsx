@@ -6,6 +6,9 @@ import { ArcSurface } from "./motion/arc-surface";
 import { gsap, useGSAP, MQ } from "./motion/gsap";
 import { SplitReveal, FadeUp } from "./motion/reveal";
 
+/** Labels on the chart (NERC.eraDifference.chart). */
+const CHART = NERC.eraDifference.chart;
+
 const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const HEADING_HIGHLIGHTS: readonly string[] = NERC.eraDifference.highlights.filter(Boolean);
 /** Splits the heading around its highlighted phrases (kept, thanks to the capture group). */
@@ -238,14 +241,14 @@ export function CapacityEnergy() {
                 style={{ left: pct(CAP.x + CAP.w / 2, VB.w), top: pct(BASE - FULL - 40, VB.h) }}
               >
                 {/* Two lines on desktop: on one line it ran into the paragraph beside the chart (Revision 2). */}
-                <span className="lg:block">Capacity —</span> a point in time
+                <span className="lg:block">{CHART.capacity[0]}</span> {CHART.capacity[1]}
               </span>
               <span
                 data-b-label
                 className="text-label absolute bg-carbon-deep py-0.5 pr-1.5 text-fern"
                 style={{ left: pct(X0, VB.w), top: pct(BASE - FULL * 0.96 - 34, VB.h) }}
               >
-                Fuel storage
+                {CHART.fuelStorage}
               </span>
               {/* Rides the playhead (see the timeline); this is its finished position. */}
               <span
@@ -257,7 +260,7 @@ export function CapacityEnergy() {
                   data-demand-label
                   className="text-label block bg-carbon-deep py-0.5 whitespace-nowrap text-paper/80"
                 >
-                  Demand + operating reserves
+                  {CHART.demand}
                 </span>
               </span>
               <span
@@ -265,7 +268,7 @@ export function CapacityEnergy() {
                 className="text-label absolute flex items-center gap-3 text-paper/80"
                 style={{ left: pct(X0, VB.w), right: pct(VB.w - X1, VB.w), top: pct(BASE + 22, VB.h) }}
               >
-                Hour by hour — through the study period
+                {CHART.timeline}
                 <span aria-hidden className="h-px flex-1 bg-current opacity-40" />
                 <span aria-hidden>→</span>
               </span>

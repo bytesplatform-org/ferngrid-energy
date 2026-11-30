@@ -9,8 +9,12 @@ import { Callouts } from "./callouts";
 import { PointCloud, type PointCloudHandle } from "./point-cloud";
 import { SHAPES } from "./shapes";
 
-/** Short titles for the four BAL-007-1 requirements (structural labels). */
-const STEPS = ["Load", "Generation", "Energy Transfers", "Transmission Limitations"] as const;
+/** Short titles for the four BAL-007-1 requirements (NERC.requirements.steps). */
+const STEPS = NERC.requirements.steps.map((s) => s.title);
+/** Each shape's callouts, with their labels from the content (positions stay in shapes.ts). */
+const CALLOUTS = SHAPES.map((shape, i) =>
+  shape.callouts.map((c, k) => ({ ...c, label: NERC.requirements.steps[i]?.callouts[k] ?? c.label })),
+);
 
 /** Scroll distance (viewport heights) the story stays pinned for. */
 const PIN_VH = 4.6;
@@ -203,7 +207,7 @@ export function EraScene() {
               </div>
               <div className="relative mx-auto aspect-square w-full max-w-[460px]">
                 <PointCloud mode="static" initial={i} className="absolute inset-0 size-full" />
-                <Callouts items={SHAPES[i].callouts} />
+                <Callouts items={CALLOUTS[i]} />
               </div>
             </li>
           ))}

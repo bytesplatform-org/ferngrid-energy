@@ -4,15 +4,16 @@ import { Fragment, useRef, useState } from "react";
 import { NERC, NERC_FRAGMENTS } from "@/lib/content";
 import { ArcSurface } from "../motion/arc-surface";
 import { gsap, ScrollTrigger, SplitText, useGSAP, MQ } from "../motion/gsap";
-import { cx } from "../ui/primitives";
+import { cx, markWords, splitPhrases } from "../ui/primitives";
 
 const PIN_VH = 2.8;
 const APPROACH_VH = 0.8;
 const { heading, scenariosIntro, stressScenarios } = NERC.requirements;
 
-/** The scenarios sentence on this page: the client trimmed the EEA phrase. */
-const SCENARIOS = scenariosIntro.replace(NERC_FRAGMENTS.eea, NERC_FRAGMENTS.eeaShort);
-const [eeaBefore, eeaAfter] = SCENARIOS.split(NERC_FRAGMENTS.eeaShort);
+/** The scenarios paragraph, cut around its highlighted phrases (NERC.requirements.scenariosHighlights). */
+const SCENARIO_RUNS = splitPhrases(scenariosIntro, NERC.requirements.scenariosHighlights);
+/** The heading as words, NERC.requirements.highlights in fern. */
+const HEADING = markWords(heading, NERC.requirements.highlights);
 
 function StaticLayout() {
   return (
@@ -21,7 +22,7 @@ function StaticLayout() {
         {heading}
       </h2>
       <div className="space-y-6 text-base leading-relaxed text-muted md:text-lg lg:col-span-6 lg:col-start-7">
-        <p>{SCENARIOS}</p>
+        <p>{scenariosIntro}</p>
         <p className="font-medium text-fg">
           {NERC_FRAGMENTS.baseScenario}: {NERC_FRAGMENTS.expected}
         </p>
@@ -183,11 +184,11 @@ export function RequirementsStory() {
             {/* ---------------- Copy (left) ---------------- */}
             <div className="flex flex-col justify-center lg:col-span-5">
               <h2 id="requirements-title" className="font-condensed text-[clamp(2rem,4.2vw,4.6rem)] leading-[0.9] uppercase">
-                {heading.split(" ").map((w, i) => (
+                {HEADING.map(({ w, hi }, i) => (
                   <Fragment key={i}>
                     {i > 0 && " "}
                     <span className="inline-block overflow-hidden pb-[0.05em] align-bottom">
-                      <span data-head-word className={cx("inline-block", w === "BAL-007-1" && "text-fern")}>
+                      <span data-head-word className={cx("inline-block", hi && "text-fern")}>
                         {w}
                       </span>
                     </span>
@@ -199,14 +200,19 @@ export function RequirementsStory() {
                 data-para
                 className="mt-4 text-[13px] leading-[1.55] text-carbon/80 md:mt-7 md:leading-relaxed [@media(max-height:620px)]:text-[12px] md:text-[clamp(0.95rem,1.15vw,1.15rem)]"
               >
-                {eeaBefore}
-                <span
-                  data-eea
-                  className="bg-[linear-gradient(rgb(135_169_107/0.35),rgb(135_169_107/0.35))] bg-[length:0%_100%] bg-no-repeat text-carbon"
-                >
-                  {NERC_FRAGMENTS.eeaShort}
-                </span>
-                {eeaAfter}
+                {SCENARIO_RUNS.map((run, i) =>
+                  run.hit ? (
+                    <span
+                      key={i}
+                      data-eea
+                      className="bg-[linear-gradient(rgb(135_169_107/0.35),rgb(135_169_107/0.35))] bg-[length:0%_100%] bg-no-repeat text-carbon"
+                    >
+                      {run.text}
+                    </span>
+                  ) : (
+                    <Fragment key={i}>{run.text}</Fragment>
+                  ),
+                )}
               </p>
             </div>
 

@@ -107,20 +107,47 @@ export const HOME = {
 
 export const NERC = {
   title: "NERC BAL-007-1",
+  /** Label at the left of the hero's bottom bar. */
+  heroLabel: "FernGrid Energy LLC",
   eraDifference: {
     heading: "How are Energy Reliability Assessments Different than Existing Studies?",
     /** Phrases in the heading that are set in fern. */
     highlights: ["Energy Reliability"],
+    /** Labels on the capacity vs. hourly bars chart (NERC page). */
+    chart: {
+      capacity: ["Capacity —", "a point in time"],
+      fuelStorage: "Fuel storage",
+      demand: "Demand + operating reserves",
+      timeline: "Hour by hour — through the study period",
+    },
     body: "Unlike traditional capacity studies, which primarily assess whether sufficient generation capacity is available at a point in time, a Near-Term ERA evaluates hourly energy availability sequentially over the study’s time horizon. Evaluating generator fuel storage levels must occur sequentially through time, making Near-Term ERAs inherently different from conventional capacity assessments. Traditional capacity studies evaluate if there is enough capacity. Near-Term ERAs assess if there is enough energy for every hour throughout the study period.",
   },
 
   festAndEra: {
     heading: "FernGrid Energy and Energy Reliability Assessments",
+    /** Phrases in the heading set in fern. */
+    highlights: ["FernGrid"],
+    button: { label: "Explore FEST", href: ROUTES.fest, visible: true },
+    /** Label under the logo at the centre of the diagram. */
+    coreLabel: "FEST",
     body: "FernGrid Energy’s Fuel and Energy Security Tool (FEST) was explicitly developed to run Near-Term ERAs for Balancing Authorities, developing generation dispatches for each hour to meet demand and maintain adequate operating reserves. Simultaneously, FEST accounts for interface limits, demand response programs, site generator fuel storage constraints, natural gas pipeline fuel scarcity, and generators’ operating temperature limits. These dispatches are then evaluated to forecast potential Energy Emergencies.",
   },
 
   requirements: {
     heading: "New BAL-007-1 Requirements",
+    /** Phrases in the heading set in fern (scenarios section). */
+    highlights: ["BAL-007-1"],
+    /**
+     * The four requirements in the scrolling diagram: short title and the callout
+     * labels on its point-cloud drawing ("\n" breaks a label's line). Each pairs
+     * with the same-numbered line of `accountFor`.
+     */
+    steps: [
+      { title: "Load", callouts: ["Hourly load profile", "Peak"] },
+      { title: "Generation", callouts: ["Fuel storage", "Generator"] },
+      { title: "Energy Transfers", callouts: ["Interface", "Energy transfers", "Balancing Authority", "Neighboring Balancing Authority"] },
+      { title: "Transmission Limitations", callouts: ["BES transmission", "Internal transfer\nlimits"] },
+    ],
     intro:
       "As of April 2027, NERC Standard BAL-007-1 will require Balancing Authorities (BAs) to conduct Near Term Energy Reliability Assessments (ERA) that account for",
     accountFor: [
@@ -132,6 +159,8 @@ export const NERC = {
     /** Revision 2 (client copy): the four stress scenarios are now named in the paragraph too. */
     scenariosIntro:
       "These Near-Term ERAs must forecast Energy Emergency Alerts and consist of a set of Scenarios, starting with a base Scenario developed from expected system conditions then considering other Scenarios that stress the system due to higher than forecasted load profiles, energy/fuel supply contingency, or other stressed conditions with historical precedent.",
+    /** Phrases in the scenarios paragraph that get a fern highlight. */
+    scenariosHighlights: ["Energy Emergency Alerts"],
     stressScenarios: [
       "Higher than forecasted load profiles",
       "The effects of an energy supply contingency",
@@ -260,6 +289,9 @@ export const NERC_FRAGMENTS = {
   /** First clause of the requirements intro. */
   requireLine:
     "As of April 2027, NERC Standard BAL-007-1 will require Balancing Authorities (BAs) to conduct Near Term Energy Reliability Assessments (ERA)",
+  /** Phrases in the requirement line set in fern with an underline (NERC hero). */
+  requireUnderlines: ["As of April 2027"],
+  /** Date label at the right of the NERC hero's bottom bar. */
   asOf: "As of April 2027",
   accountFor: "That account for",
   baseScenario: "Base Scenario",

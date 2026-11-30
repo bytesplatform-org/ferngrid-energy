@@ -1,10 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useRef } from "react";
-import { NERC, NERC_FRAGMENTS, SITE } from "@/lib/content";
+import { Fragment, useRef } from "react";
+import { NERC, NERC_FRAGMENTS } from "@/lib/content";
 import { gsap, useGSAP, MQ } from "../motion/gsap";
 import { introPending, onIntro } from "../motion/intro";
+import { splitPhrases } from "../ui/primitives";
 import plantImg from "@/public/images/fest-1.webp";
 
 const TITLE = NERC.title.split("");
@@ -159,7 +160,8 @@ export function NercHero() {
   );
 
   const asOf = NERC_FRAGMENTS.asOf;
-  const rest = NERC_FRAGMENTS.requireLine.slice(asOf.length);
+  /** The requirement line, cut around its underlined phrases. */
+  const line = splitPhrases(NERC_FRAGMENTS.requireLine, NERC_FRAGMENTS.requireUnderlines);
 
   return (
     <section
@@ -241,13 +243,19 @@ export function NercHero() {
             style={{ clipPath: "inset(0 0 100% 0)" }}
           >
             <p className="font-display max-w-[24ch] text-center text-[clamp(1.8rem,4.2vw,4.4rem)] leading-[1.08] text-balance text-paper">
-              <span
-                data-nh-asof
-                className="bg-[linear-gradient(var(--color-fern),var(--color-fern))] bg-[length:0%_2px] bg-[position:0_93%] bg-no-repeat text-fern"
-              >
-                {asOf}
-              </span>
-              {rest}
+              {line.map((run, i) =>
+                run.hit ? (
+                  <span
+                    key={i}
+                    data-nh-asof
+                    className="bg-[linear-gradient(var(--color-fern),var(--color-fern))] bg-[length:0%_2px] bg-[position:0_93%] bg-no-repeat text-fern"
+                  >
+                    {run.text}
+                  </span>
+                ) : (
+                  <Fragment key={i}>{run.text}</Fragment>
+                ),
+              )}
             </p>
           </div>
 
@@ -264,7 +272,7 @@ export function NercHero() {
           {/* Bottom bar */}
           <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 px-5 pb-6 md:gap-8 md:px-10 md:pb-10">
             <p data-nh-meta className="text-label text-paper/70">
-              {SITE.name}
+              {NERC.heroLabel}
             </p>
             <span
               data-nh-rule

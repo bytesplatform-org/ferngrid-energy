@@ -197,25 +197,32 @@ function RowActions({
   onMove,
   onRemove,
   canRemove,
+  canMove = true,
 }: {
   index: number;
   count: number;
   onMove: (from: number, to: number) => void;
   onRemove: (index: number) => void;
   canRemove: boolean;
+  canMove?: boolean;
 }) {
+  if (!canMove && !canRemove) return null;
   return (
     <div className="flex shrink-0 items-center gap-0.5">
-      <Tooltip content="Move up">
-        <Button size="icon-sm" variant="ghost" disabled={index === 0} onClick={() => onMove(index, index - 1)} aria-label="Move up">
-          <ArrowUp />
-        </Button>
-      </Tooltip>
-      <Tooltip content="Move down">
-        <Button size="icon-sm" variant="ghost" disabled={index === count - 1} onClick={() => onMove(index, index + 1)} aria-label="Move down">
-          <ArrowDown />
-        </Button>
-      </Tooltip>
+      {canMove && (
+        <>
+          <Tooltip content="Move up">
+            <Button size="icon-sm" variant="ghost" disabled={index === 0} onClick={() => onMove(index, index - 1)} aria-label="Move up">
+              <ArrowUp />
+            </Button>
+          </Tooltip>
+          <Tooltip content="Move down">
+            <Button size="icon-sm" variant="ghost" disabled={index === count - 1} onClick={() => onMove(index, index + 1)} aria-label="Move down">
+              <ArrowDown />
+            </Button>
+          </Tooltip>
+        </>
+      )}
       {canRemove && (
         <Tooltip content="Remove">
           <Button size="icon-sm" variant="ghost" className="text-zinc-500 hover:bg-red-50 hover:text-red-600" onClick={() => onRemove(index)} aria-label="Remove">
@@ -255,6 +262,7 @@ export function StringListField({
   itemLabel = "Item",
   multiline = false,
   fixed = false,
+  pinned = false,
   addLabel,
 }: {
   label: string;
@@ -263,6 +271,8 @@ export function StringListField({
   itemLabel?: string;
   multiline?: boolean;
   fixed?: boolean;
+  /** Each item belongs to a fixed spot on the page (e.g. a drawing label): no add, remove or reorder. */
+  pinned?: boolean;
   addLabel?: string;
 }) {
   const { isEdited } = useEditor();
@@ -291,12 +301,12 @@ export function StringListField({
               />
             )}
             <div className="mt-1">
-              <RowActions index={i} count={list.items.length} onMove={list.move} onRemove={list.remove} canRemove={!fixed} />
+              <RowActions index={i} count={list.items.length} onMove={list.move} onRemove={list.remove} canRemove={!fixed && !pinned} canMove={!pinned} />
             </div>
           </li>
         ))}
       </ol>
-      {!fixed && (
+      {!fixed && !pinned && (
         <Button variant="outline" size="sm" onClick={() => list.add("")} className="ml-7">
           <Plus /> {addLabel ?? `Add ${itemLabel.toLowerCase()}`}
         </Button>

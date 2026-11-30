@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import { Fragment, useRef, useState } from "react";
-import { NERC, NERC_FRAGMENTS, ROUTES } from "@/lib/content";
+import { NERC, NERC_FRAGMENTS } from "@/lib/content";
 import { ArcSurface } from "../motion/arc-surface";
 import { gsap, ScrollTrigger, SplitText, useGSAP, MQ } from "../motion/gsap";
-import { PillLink, cx } from "../ui/primitives";
+import { PillLink, cx, markWords } from "../ui/primitives";
 import logoMark from "@/public/images/logo-mark.png";
 import solarImg from "@/public/images/fest-3.webp";
 import fallsImg from "@/public/images/fest-4.webp";
@@ -14,7 +14,9 @@ const PIN_VH = 5.2;
 const APPROACH_VH = 0.8;
 /** Extra pinned distance after the story: the closing section slides over it. */
 const COVER_VH = 1;
-const { heading, body } = NERC.festAndEra;
+const { heading, body, button } = NERC.festAndEra;
+/** The heading as words, NERC.festAndEra.highlights in fern. */
+const HEADING = markWords(heading, NERC.festAndEra.highlights);
 const SENTENCES = body.split(/(?<=\.) /);
 const FACTORS = NERC_FRAGMENTS.festFactors;
 const ANGLES = FACTORS.map((_, i) => (360 / FACTORS.length) * i);
@@ -56,9 +58,11 @@ function StaticLayout() {
       <p className="mt-8 text-base leading-relaxed text-muted md:text-lg">
         {body}
       </p>
-      <PillLink href={ROUTES.fest} tone="carbon" size="lg" className="mt-8">
-        Explore FEST
-      </PillLink>
+      {button.visible && (
+        <PillLink href={button.href} tone="carbon" size="lg" className="mt-8">
+          {button.label}
+        </PillLink>
+      )}
     </div>
   );
 }
@@ -304,7 +308,7 @@ export function FestEraStory() {
                 id="festera-title"
                 className="font-condensed text-[clamp(1.9rem,3.8vw,4.2rem)] leading-[0.92] uppercase"
               >
-                {heading.split(" ").map((w, i) => (
+                {HEADING.map(({ w, hi }, i) => (
                   <Fragment key={i}>
                     {i > 0 && " "}
                     <span className="inline-block overflow-hidden pb-[0.05em] align-bottom">
@@ -312,7 +316,7 @@ export function FestEraStory() {
                         data-head-word
                         className={cx(
                           "inline-block",
-                          w === "FernGrid" && "text-fern",
+                          hi && "text-fern",
                         )}
                       >
                         {w}
@@ -338,14 +342,11 @@ export function FestEraStory() {
                 ))}
               </p>
               <div data-cta className="mt-8 hidden lg:block">
-                <PillLink
-                  href={ROUTES.fest}
-                  tone="carbon"
-                  size="lg"
-                  icon="right"
-                >
-                  Explore FEST
-                </PillLink>
+                {button.visible && (
+                  <PillLink href={button.href} tone="carbon" size="lg" icon="right">
+                    {button.label}
+                  </PillLink>
+                )}
               </div>
             </div>
 
@@ -355,9 +356,11 @@ export function FestEraStory() {
             <div className="relative flex min-h-0 flex-1 items-center justify-end pt-6 pb-2 md:justify-center lg:col-span-6 lg:col-start-7 lg:block lg:flex-none lg:py-0">
             {/* Phones: the button sits beside the visual (top left, clear of the chips) instead of under the copy. */}
             <div data-cta className="absolute top-6 left-0 z-10 lg:hidden">
-              <PillLink href={ROUTES.fest} tone="carbon" size="md" icon="right">
-                Explore FEST
-              </PillLink>
+              {button.visible && (
+                <PillLink href={button.href} tone="carbon" size="md" icon="right">
+                  {button.label}
+                </PillLink>
+              )}
             </div>
             <div className="relative aspect-square h-full max-h-[34svh] max-w-full lg:mx-auto lg:h-auto lg:max-h-none lg:w-full lg:max-w-[min(100%,72svh)]">
               <div data-core-wrap className="absolute inset-0">
@@ -400,7 +403,7 @@ export function FestEraStory() {
                     className="h-auto w-[55%] invert"
                   />
                   <span className="font-condensed mt-1 text-[clamp(0.9rem,1.6vw,1.5rem)] leading-none tracking-[0.12em]">
-                    FEST
+                    {NERC.festAndEra.coreLabel}
                   </span>
                 </div>
               </div>
