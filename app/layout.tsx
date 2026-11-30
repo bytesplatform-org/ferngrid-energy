@@ -1,11 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Dosis, Geist_Mono, Inter } from "next/font/google";
 import { HOME, SITE } from "@/lib/content";
-import { Cursor } from "./_components/cursor";
-import { Loader } from "./_components/loader";
-import { Nav } from "./_components/nav";
-import { SmoothScroll } from "./_components/motion/smooth-scroll";
-import "./globals.css";
 
 const dosis = Dosis({
   variable: "--font-dosis",
@@ -68,29 +63,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           covers the page (released by the loader; failsafe after 11s), stop the
           browser restoring the previous scroll position on reload, and, if a page
           transition ended in a full reload, paint the loader at the charge it had
-          reached (no restart from 0).
+          reached (no restart from 0). Skipped on the admin panel, which has no loader.
         */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){var d=document.documentElement;d.classList.add('js','is-loading');setTimeout(function(){d.classList.remove('is-loading')},11000);if('scrollRestoration' in history)history.scrollRestoration='manual';try{var r=JSON.parse(sessionStorage.getItem('fg:transition')||'null');if(r&&Date.now()-r.at<8000){d.classList.add('fg-resume');d.style.setProperty('--fg-p',String(r.p))}}catch(e){}})();",
+              "(function(){if(/^\\/admin(\\/|-login|$)/.test(location.pathname))return;var d=document.documentElement;d.classList.add('js','is-loading');setTimeout(function(){d.classList.remove('is-loading')},11000);if('scrollRestoration' in history)history.scrollRestoration='manual';try{var r=JSON.parse(sessionStorage.getItem('fg:transition')||'null');if(r&&Date.now()-r.at<8000){d.classList.add('fg-resume');d.style.setProperty('--fg-p',String(r.p))}}catch(e){}})();",
           }}
         />
       </head>
       {/* suppressHydrationWarning: browser extensions (e.g. ColorZilla) inject attributes on <body> */}
-      <body suppressHydrationWarning>
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:rounded-full focus:bg-paper focus:px-4 focus:py-2 focus:text-sm focus:text-carbon"
-        >
-          Skip to content
-        </a>
-        <SmoothScroll />
-        <Nav />
-        {children}
-        <Cursor />
-        <Loader />
-      </body>
+      {/* The website chrome lives in app/(site)/layout.tsx; the admin panel's in app/(admin). */}
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

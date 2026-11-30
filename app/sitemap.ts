@@ -14,8 +14,14 @@ import { SITE } from "@/lib/content";
  * (`(marketing)`) are walked into but add nothing to the path.
  */
 
-/** Routes that have a page but should stay out of the sitemap, e.g. "/thank-you". */
-const EXCLUDE = new Set<string>([]);
+/**
+ * Routes that have a page but should stay out of the sitemap, e.g. "/thank-you".
+ * An entry also excludes everything under it ("/admin" covers "/admin/faq").
+ */
+const EXCLUDE = new Set<string>(["/admin", "/admin-login"]);
+
+const isExcluded = (route: string) =>
+  [...EXCLUDE].some((ex) => route === ex || route.startsWith(`${ex}/`));
 
 /** URLs the folder scan can't find, such as the pages of a dynamic route. */
 const EXTRA_URLS: string[] = [];
@@ -38,7 +44,7 @@ function findRoutes(dir: string, route: string): string[] {
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const routes = findRoutes(join(process.cwd(), "app"), "")
-    .filter((route) => !EXCLUDE.has(route))
+    .filter((route) => !isExcluded(route))
     .concat(EXTRA_URLS);
 
   return [...new Set(routes)]
