@@ -15,6 +15,10 @@ const COPY = {
     title: "Enquiries inbox",
     body: null,
   },
+  sales: {
+    title: "Sales & outreach",
+    body: "Accounts, the deal pipeline, email sequences, tasks and marketing reports for selling FEST to Balancing Authorities.",
+  },
 } as const;
 
 /** Shows the feature on plans that include it, and a locked panel on plans that don't. */

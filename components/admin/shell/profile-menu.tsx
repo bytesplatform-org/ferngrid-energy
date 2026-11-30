@@ -58,7 +58,7 @@ export function ProfileMenu({ onNavigate, compact = false }: { onNavigate?: () =
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setConfirm(true)}>
-            <RotateCcw /> Reset demo data
+            <RotateCcw /> Restore original content
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem disabled={signingOut} onSelect={() => startSignOut(() => signOut())}>
@@ -70,10 +70,9 @@ export function ProfileMenu({ onNavigate, compact = false }: { onNavigate?: () =
       <Dialog open={confirm} onOpenChange={setConfirm}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reset demo data?</DialogTitle>
+            <DialogTitle>Restore original content?</DialogTitle>
             <DialogDescription>
-              Every edit saved in this browser and every change to the enquiries inbox will be replaced with the original website copy and sample
-              enquiries.
+              Every saved edit to the website copy, the enquiries inbox and the sales records goes back to how it started.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -85,7 +84,7 @@ export function ProfileMenu({ onNavigate, compact = false }: { onNavigate?: () =
               onClick={() => {
                 resetDemo();
                 setConfirm(false);
-                toast.success("Demo data reset", { description: "The original website copy and sample enquiries are back." });
+                toast.success("Original content restored");
               }}
             >
               <RotateCcw /> Reset

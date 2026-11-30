@@ -32,7 +32,7 @@ export function MediaCard({ mediaKey }: { mediaKey: MediaKey }) {
     previews.set(mediaKey, url);
     setPreview(url);
     update(["media", mediaKey, "replacement"], file.name);
-    toast(`${file.name} selected`, { description: "Previewing it here. In the demo the file isn't uploaded anywhere." });
+    toast(`${file.name} selected`, { description: "Save the page to use it." });
   }
 
   function revert() {
@@ -97,7 +97,7 @@ export function MediaCard({ mediaKey }: { mediaKey: MediaKey }) {
           <p className="text-[12px] text-amber-700">No image changes left this week. They reset on Monday, or upgrade to Platinum for unlimited changes.</p>
         )}
         {item.replacement && !preview && (
-          <p className="text-[12px] text-muted-foreground">Replacement chosen earlier ({item.replacement}); its preview isn&apos;t kept after a reload in the demo.</p>
+          <p className="text-[12px] text-muted-foreground">Replacement selected: {item.replacement}</p>
         )}
       </div>
     </div>

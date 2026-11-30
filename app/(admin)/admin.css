@@ -6,6 +6,7 @@
  */
 @import "tailwindcss" source(none);
 @source "../../components/admin";
+@source "../../lib/admin";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -62,6 +62,31 @@ export function daysAgo(iso: string): number {
 
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+/** ISO timestamp `days` from now (negative = past) at the given time of day. */
+export function isoOffset(days: number, hour = 10, minute = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  d.setHours(hour, minute, 0, 0);
+  return d.toISOString();
+}
+
+/** Compact currency, e.g. $1.2M, $85K. */
+export function formatMoney(value: number): string {
+  const v = value || 0;
+  if (Math.abs(v) >= 1_000_000) return `$${Number((v / 1_000_000).toFixed(2))}M`;
+  if (Math.abs(v) >= 1_000) return `$${Math.round(v / 1_000)}K`;
+  return `$${Math.round(v)}`;
+}
+
+export function uid(prefix = "id"): string {
+  return `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+}
+
+/** Whole days from today until the date (negative if past). */
+export function daysUntil(iso: string): number {
+  return Math.round((startOfDay(new Date(iso)) - startOfDay(Date.now())) / DAY);
+}
+
 export function wordCount(text: string): number {
   const t = text.trim();
   return t ? t.split(/\s+/).length : 0;

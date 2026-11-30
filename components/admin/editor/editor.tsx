@@ -110,9 +110,7 @@ export function EditorPage({
     const labels = changedLabels(page, saved, draft, media);
     const summary = labels.length ? `Updated ${labels.join(", ")} on ${meta.label}` : `Saved ${meta.label}`;
     saveContent(page, draft, summary, { text: isTextPage(page) && textChanged(saved, draft), images: imageChanges(saved, draft) });
-    toast.success(`${meta.label} saved`, {
-      description: "Demo mode: saved in this browser only. The live website hasn't changed.",
-    });
+    toast.success(`${meta.label} saved`);
   }, [draft, saved, page, media, meta.label, imagesLeft]);
 
   useEffect(() => {

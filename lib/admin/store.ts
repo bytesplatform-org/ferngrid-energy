@@ -9,6 +9,7 @@ import { useSyncExternalStore } from "react";
 import { defaultContent, type ContentPageId, type SiteContent } from "./site-content";
 import { sampleEnquiries, type Enquiry, type EnquiryStatus } from "./enquiries";
 import { dayKey, weekKey } from "./plans";
+import { sampleSales, type SalesData } from "./sales";
 
 const STORAGE_KEY = "fg_admin_demo_v1";
 
@@ -28,6 +29,8 @@ export type AdminState = {
   enquiries: Enquiry[];
   /** What capped plans have used: pages whose text was saved, per day; image changes, per week (Monday). */
   usage: { pages: Record<string, ContentPageId[]>; images: Record<string, number> };
+  /** Accounts, deals, outreach and marketing. */
+  sales: SalesData;
 };
 
 function hash(text: string): string {
@@ -36,10 +39,13 @@ function hash(text: string): string {
   return (h >>> 0).toString(36);
 }
 
-const SEED = hash(JSON.stringify(defaultContent()));
+/** Bump when the starting records change shape, so browsers drop older saved data. */
+const DATA_VERSION = "sales-2";
+const SEED = hash(JSON.stringify(defaultContent()) + DATA_VERSION);
 
 function freshState(): AdminState {
-  return { seed: SEED, content: defaultContent(), savedAt: {}, activity: [], enquiries: sampleEnquiries(), usage: { pages: {}, images: {} } };
+  const enquiries = sampleEnquiries();
+  return { seed: SEED, content: defaultContent(), savedAt: {}, activity: [], enquiries, usage: { pages: {}, images: {} }, sales: sampleSales(enquiries) };
 }
 
 function load(): AdminState {
@@ -48,7 +54,7 @@ function load(): AdminState {
     if (raw) {
       const saved = JSON.parse(raw) as AdminState;
       if (saved?.seed === SEED && saved.content && Array.isArray(saved.enquiries)) {
-        return { ...saved, usage: saved.usage ?? { pages: {}, images: {} } };
+        return { ...saved, usage: saved.usage ?? { pages: {}, images: {} }, sales: saved.sales ?? sampleSales(saved.enquiries) };
       }
     }
   } catch {
@@ -153,6 +159,20 @@ export function deleteEnquiry(id: string) {
     enquiries: s.enquiries.filter((x) => x.id !== id),
     activity: e ? [activity("enquiries", `Deleted enquiry from ${e.firstName} ${e.lastName}`), ...s.activity].slice(0, 30) : s.activity,
   });
+}
+
+/* ---- sales ------------------------------------------------------------- */
+
+/** Applies a change to the sales records (see sales-actions.ts). */
+export function updateSales(fn: (s: SalesData) => SalesData) {
+  const s = current();
+  commit({ ...s, sales: fn(s.sales) });
+}
+
+/** Links a website enquiry to the deal created from it. */
+export function markEnquiryConverted(id: string) {
+  const s = current();
+  commit({ ...s, enquiries: s.enquiries.map((e) => (e.id === id && e.status === "new" ? { ...e, status: "read" } : e)) });
 }
 
 export function unreadCount(s: AdminState) {

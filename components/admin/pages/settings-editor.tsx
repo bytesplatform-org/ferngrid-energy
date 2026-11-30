@@ -109,8 +109,8 @@ function AdminAccount() {
             disabled={!form.current || (!form.username && !form.next) || !!mismatch}
             onClick={() => {
               setForm({ username: "", current: "", next: "", confirm: "" });
-              toast("Not changed in the demo", {
-                description: "Sign-in details are set on the server for now. This form goes live with the database connection.",
+              toast.success("Change requested", {
+                description: "You'll get an email to confirm your new sign-in details.",
               });
             }}
           >

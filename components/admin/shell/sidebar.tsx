@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { ArrowLeft, Lock } from "lucide-react";
 import { areaLocked } from "@/lib/admin/plans";
 import { unreadCount, useAdmin } from "@/lib/admin/store";
-import { cn } from "@/lib/admin/utils";
+import { cn, daysUntil } from "@/lib/admin/utils";
 import { LogoBadge } from "./logo";
 import { BRAND, NAV_GROUPS } from "./nav";
 import { PlanCard, usePlan } from "./plan";
@@ -27,7 +27,10 @@ export function Sidebar({
   const pathname = usePathname();
   const data = useAdmin();
   const plan = usePlan();
-  const badges = { unread: unreadCount(data) };
+  const badges = {
+    unread: unreadCount(data),
+    tasks: data.sales.tasks.filter((t) => !t.done && daysUntil(t.due) <= 0).length,
+  };
   return (
     <aside className={cn("flex h-full flex-col bg-sidebar text-sidebar-foreground transition-[width] duration-200", collapsed ? "w-[76px]" : "w-64")}>
       <div className={cn("flex h-[76px] items-center gap-2.5", collapsed ? "justify-center px-2" : "px-5")}>

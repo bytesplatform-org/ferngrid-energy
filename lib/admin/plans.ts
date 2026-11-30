@@ -31,7 +31,7 @@ export const BANNER_KEYS: readonly MediaKey[] = [
   "contactBanner",
 ];
 
-type Area = "dashboard" | "enquiries";
+type Area = "dashboard" | "enquiries" | "sales";
 
 export const LIMITS = {
   gold: { pagesPerDay: 2, imagesPerWeek: 5 },
@@ -39,7 +39,7 @@ export const LIMITS = {
 
 /** Whole sections of the admin a plan can't open. */
 export function areaLocked(plan: Plan, area: Area) {
-  return plan === "gold" && (area === "dashboard" || area === "enquiries");
+  return plan === "gold" && (area === "dashboard" || area === "enquiries" || area === "sales");
 }
 
 /** Editor tabs a plan can't open (by page and tab id). */

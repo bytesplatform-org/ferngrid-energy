@@ -1,12 +1,23 @@
-import { CircleHelp, Gauge, House, Inbox, Info, LayoutDashboard, Mail, Settings, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Building2, ChartNoAxesCombined, CircleHelp, Gauge, House, Inbox, Info, Kanban, LayoutDashboard, ListTodo, Mail, Megaphone, Send, Settings, ShieldCheck, type LucideIcon } from "lucide-react";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon; badge?: "unread"; area?: "dashboard" | "enquiries"; partial?: boolean };
+export type NavItem = { href: string; label: string; icon: LucideIcon; badge?: "unread" | "tasks"; area?: "dashboard" | "enquiries" | "sales"; partial?: boolean };
 
 export const NAV_GROUPS: { heading?: string; items: NavItem[] }[] = [
   {
     items: [
       { href: "/admin", label: "Dashboard", icon: LayoutDashboard, area: "dashboard" },
       { href: "/admin/enquiries", label: "Enquiries", icon: Inbox, badge: "unread", area: "enquiries" },
+    ],
+  },
+  {
+    heading: "Sales",
+    items: [
+      { href: "/admin/sales", label: "Sales Overview", icon: ChartNoAxesCombined, area: "sales" },
+      { href: "/admin/pipeline", label: "Pipeline", icon: Kanban, area: "sales" },
+      { href: "/admin/accounts", label: "Accounts", icon: Building2, area: "sales" },
+      { href: "/admin/outreach", label: "Outreach", icon: Send, area: "sales" },
+      { href: "/admin/tasks", label: "Tasks", icon: ListTodo, area: "sales", badge: "tasks" },
+      { href: "/admin/marketing", label: "Marketing", icon: Megaphone, area: "sales" },
     ],
   },
   {

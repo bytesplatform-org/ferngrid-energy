@@ -55,7 +55,7 @@ export function LoginView() {
           </ul>
         </div>
         <div className="flex items-center gap-2 text-[12px] text-sidebar-muted">
-          <ShieldCheck className="size-4" /> Demo environment · edits are kept in your browser
+          <ShieldCheck className="size-4" /> Secure sign-in · FernGrid Energy website admin
         </div>
       </aside>
 

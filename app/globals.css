@@ -1,6 +1,7 @@
 @import "tailwindcss";
 /* The admin panel has its own stylesheet (app/(admin)/admin.css). */
 @source not "../components/admin";
+@source not "../lib/admin";
 
 /* ------------------------------------------------------------------ */
 /* Brand tokens                                                        */

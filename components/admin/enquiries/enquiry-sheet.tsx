@@ -1,10 +1,15 @@
 "use client";
 import { useState } from "react";
-import { Building2, CalendarDays, Check, Mail, MailOpen, Phone, Reply, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Building2, CalendarDays, Check, Kanban, Mail, MailOpen, Phone, Reply, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { fullName, INTERESTS, type Enquiry } from "@/lib/admin/enquiries";
 import { deleteEnquiry, setEnquiryStatus, useAdmin } from "@/lib/admin/store";
 import { formatDateTime, relativeTime } from "@/lib/admin/utils";
+import { PACKAGES, packageForInterests } from "@/lib/admin/sales";
+import { convertEnquiry } from "@/lib/admin/sales-actions";
+import { areaLocked } from "@/lib/admin/plans";
+import { usePlan } from "@/components/admin/shell/plan";
 import { Button } from "@/components/admin/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/admin/ui/sheet";
@@ -22,7 +27,10 @@ function Row({ icon: Icon, label, children }: { icon: React.ComponentType<{ clas
 }
 
 export function EnquirySheet({ enquiry, onClose }: { enquiry: Enquiry | null; onClose: () => void }) {
-  const { content } = useAdmin();
+  const { content, sales } = useAdmin();
+  const router = useRouter();
+  const plan = usePlan();
+  const deal = enquiry ? sales.deals.find((d) => d.enquiryId === enquiry.id) : undefined;
   const [confirm, setConfirm] = useState(false);
   const e = enquiry;
 
@@ -96,6 +104,37 @@ export function EnquirySheet({ enquiry, onClose }: { enquiry: Enquiry | null; on
                   )}
                 </section>
               </div>
+
+              {!areaLocked(plan, "sales") && (
+                <div className="flex flex-wrap items-center gap-3 border-t border-border bg-primary-soft/50 px-6 py-3">
+                  <Kanban className="size-4 text-brand-strong" />
+                  <p className="min-w-0 flex-1 text-[13px]">
+                    {deal ? (
+                      <>In the pipeline as a <span className="font-medium">{PACKAGES[deal.package].label}</span> deal.</>
+                    ) : (
+                      <>
+                        Suggested package: <span className="font-medium">{PACKAGES[packageForInterests(e.interests)].label}</span>, from what they ticked.
+                      </>
+                    )}
+                  </p>
+                  {deal ? (
+                    <Button size="sm" variant="outline" onClick={() => router.push(`/admin/pipeline?deal=${deal.id}`)}>
+                      View deal <ArrowRight />
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        const id = convertEnquiry(e, sales);
+                        toast.success("Added to the pipeline", { description: `${e.business} · ${PACKAGES[packageForInterests(e.interests)].label}` });
+                        router.push(`/admin/pipeline?deal=${id}`);
+                      }}
+                    >
+                      <Kanban /> Convert to deal
+                    </Button>
+                  )}
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center gap-2 border-t border-border px-6 py-4">
                 <Button asChild>

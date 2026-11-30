@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleHelp, FileText, Inbox, LayoutPanelTop, Search } from "lucide-react";
+import { Building2, CircleHelp, FileText, Inbox, Kanban, LayoutPanelTop, Search } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { fullName, INTEREST_SHORT } from "@/lib/admin/enquiries";
 import { SECTIONS } from "@/lib/admin/sections";
@@ -9,9 +9,10 @@ import { CONTENT_PAGES } from "@/lib/admin/site-content";
 import { useAdmin } from "@/lib/admin/store";
 import { cn, getIn, relativeTime } from "@/lib/admin/utils";
 import { areaLocked } from "@/lib/admin/plans";
+import { STAGES } from "@/lib/admin/sales";
 import { usePlan } from "./plan";
 
-type Group = "Pages" | "Website copy" | "FAQ" | "Enquiries";
+type Group = "Pages" | "Website copy" | "FAQ" | "Accounts" | "Deals" | "Enquiries";
 
 interface Result {
   id: string;
@@ -21,8 +22,8 @@ interface Result {
   href: string;
 }
 
-const GROUP_ICON = { Pages: LayoutPanelTop, "Website copy": FileText, FAQ: CircleHelp, Enquiries: Inbox } as const;
-const GROUPS: Group[] = ["Pages", "Website copy", "FAQ", "Enquiries"];
+const GROUP_ICON = { Pages: LayoutPanelTop, "Website copy": FileText, FAQ: CircleHelp, Accounts: Building2, Deals: Kanban, Enquiries: Inbox } as const;
+const GROUPS: Group[] = ["Pages", "Accounts", "Deals", "Website copy", "FAQ", "Enquiries"];
 
 /** Every string under a value, for full-text search. */
 function strings(value: unknown, out: string[] = []): string[] {
@@ -92,6 +93,22 @@ export function GlobalSearch() {
         ),
     );
 
+    if (!areaLocked(plan, "sales")) {
+      const s = data.sales;
+      s.accounts
+        .filter((a) => has(a.name) || s.contacts.some((c) => c.accountId === a.id && (has(c.name) || has(c.email))))
+        .slice(0, 6)
+        .forEach((a) =>
+          out.push({ id: a.id, group: "Accounts", title: a.name, subtitle: `${a.region} · ${s.contacts.filter((c) => c.accountId === a.id).map((c) => c.name).join(", ")}`, href: `/admin/accounts?account=${a.id}` }),
+        );
+      s.deals
+        .filter((d) => has(d.title) || has(s.accounts.find((a) => a.id === d.accountId)?.name))
+        .slice(0, 6)
+        .forEach((d) =>
+          out.push({ id: d.id, group: "Deals", title: `${s.accounts.find((a) => a.id === d.accountId)?.name} · ${d.title}`, subtitle: STAGES.find((x) => x.id === d.stage)?.label ?? "", href: `/admin/pipeline?deal=${d.id}` }),
+        );
+    }
+
     if (!areaLocked(plan, "enquiries")) data.enquiries
       .filter((e) => has(fullName(e)) || has(e.business) || has(e.email))
       .slice(0, 8)
@@ -130,7 +147,7 @@ export function GlobalSearch() {
           className="flex h-10 w-10 items-center justify-center gap-2.5 rounded-xl border border-border bg-zinc-50 text-sm text-muted-foreground transition-colors hover:bg-zinc-100 md:w-full md:justify-start md:px-4"
         >
           <Search className="size-[18px]" />
-          <span className="hidden flex-1 truncate text-left md:block">{areaLocked(plan, "enquiries") ? "Search pages and copy…" : "Search pages, copy, enquiries…"}</span>
+          <span className="hidden flex-1 truncate text-left md:block">{areaLocked(plan, "sales") ? "Search pages and copy…" : "Search accounts, deals, pages…"}</span>
           <kbd className="hidden rounded border border-border bg-card px-1.5 py-0.5 font-sans text-[10px] font-medium md:inline">⌘K</kbd>
         </button>
       </DialogPrimitive.Trigger>

@@ -5,6 +5,7 @@ import { useHydrated } from "@/lib/admin/store";
 import { cn } from "@/lib/admin/utils";
 import { TooltipProvider } from "@/components/admin/ui/tooltip";
 import { PageSkeleton } from "@/components/admin/shared/page-skeleton";
+import { SalesPanels } from "@/components/admin/sales/panels";
 import { Header } from "./header";
 import { Sidebar } from "./sidebar";
 
@@ -37,6 +38,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <Header onMenu={() => setMobileOpen(true)} />
             <main className="flex-1 px-4 pb-6 pt-2 lg:px-8 lg:pb-8">
               <div className="mx-auto w-full max-w-[1480px]">{children}</div>
+              <SalesPanels />
             </main>
           </div>
         </div>

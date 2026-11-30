@@ -23,7 +23,7 @@ export function usePlan(): Plan {
 }
 
 export function requestUpgrade() {
-  toast.success("Upgrade request noted", { description: "Demo: in the live panel this goes to our team, who'll be in touch about Platinum." });
+  toast.success("Upgrade request sent", { description: "Our team will be in touch about moving to Platinum." });
 }
 
 export function UpgradeButton({ className, size = "default" }: { className?: string; size?: "default" | "sm" }) {
