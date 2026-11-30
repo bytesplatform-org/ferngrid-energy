@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { Fragment, useRef, useState } from "react";
-import { FRAGMENTS, HOME, ROUTES } from "@/lib/content";
+import { FRAGMENTS, HOME } from "@/lib/content";
 import { gsap, ScrollTrigger, useGSAP, MQ } from "./motion/gsap";
 import { MonoLink, PillLink, cx } from "./ui/primitives";
 import softwareImg from "@/public/images/our-software.webp";
@@ -18,19 +18,11 @@ const PIN_VH = 2;
 /** How far (fraction of the screen) the photo travels while the panel wipes up (the Training panel uses 18%). */
 const MEDIA_DRIFT = 0.18;
 
-/** Phrases in the (verbatim) paragraph that light up in fern. */
-const HIGHLIGHTS = [
-  "Fuel and Energy Security Tool (FEST)",
-  "Near Term Energy Reliability Assessments (ERA)",
-  "Balancing Authorities",
-  "April 2027",
-  "NERC BAL-007-1",
-];
-
-/** Split the paragraph into words, flagging those inside a highlight phrase. */
-function splitWords(text: string) {
+/** Split the paragraph into words, flagging those inside a highlight phrase (HOME.ourSoftware.highlights). */
+function splitWords(text: string, highlights: readonly string[]) {
   const marks = new Array(text.length).fill(false);
-  for (const phrase of HIGHLIGHTS) {
+  for (const phrase of highlights) {
+    if (!phrase) continue;
     let i = text.indexOf(phrase);
     while (i !== -1) {
       for (let k = i; k < i + phrase.length; k++) marks[k] = true;
@@ -84,9 +76,11 @@ function StaticLayout() {
 
       <div className="max-w-[60ch] lg:col-span-7 lg:row-start-2">
         <p className="text-base leading-relaxed text-muted md:text-lg">{ourSoftware.body}</p>
-        <MonoLink href={ROUTES.fest} className="mt-8 text-carbon">
-          {HOME.closing.buttons.explore.label}
-        </MonoLink>
+        {ourSoftware.button.visible && (
+          <MonoLink href={ourSoftware.button.href} className="mt-8 text-carbon">
+            {ourSoftware.button.label}
+          </MonoLink>
+        )}
       </div>
     </div>
   );
@@ -105,7 +99,7 @@ export function OurSoftware() {
   const { ourSoftware } = HOME;
   const ref = useRef<HTMLElement>(null);
   const [story, setStory] = useState(false);
-  const words = splitWords(ourSoftware.body);
+  const words = splitWords(ourSoftware.body, ourSoftware.highlights);
 
   // Story layout whenever motion is allowed.
   useGSAP(() => {
@@ -248,7 +242,7 @@ export function OurSoftware() {
           aria-hidden
           className="font-condensed absolute inset-x-0 -bottom-[0.14em] flex justify-center overflow-hidden text-[24vw] leading-[0.9] text-paper/[0.08] uppercase"
         >
-          {"Software".split("").map((c, i) => (
+          {ourSoftware.bigWord.split("").map((c, i) => (
             <span key={i} data-schar className="inline-block">
               {c}
             </span>
@@ -290,11 +284,13 @@ export function OurSoftware() {
           </div>
         </div>
 
-        <div data-cta className="absolute right-5 bottom-[8%] z-10 md:right-10">
-          <PillLink href={ROUTES.fest} tone="paper" size="lg">
-            {HOME.closing.buttons.explore.label}
-          </PillLink>
-        </div>
+        {ourSoftware.button.visible && (
+          <div data-cta className="absolute right-5 bottom-[8%] z-10 md:right-10">
+            <PillLink href={ourSoftware.button.href} tone="paper" size="lg">
+              {ourSoftware.button.label}
+            </PillLink>
+          </div>
+        )}
       </div>
     </section>
   );

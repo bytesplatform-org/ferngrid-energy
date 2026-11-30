@@ -39,6 +39,13 @@ export function NercEditor() {
         <SectionPanel id="difference">
           <SectionCard title="How ERAs differ from existing studies" description={where("nerc", "difference")}>
             <TextField label="Heading" path={["nerc", "eraDifference", "heading"]} />
+            <StringListField
+              label="Highlighted words in the heading"
+              path={["nerc", "eraDifference", "highlights"]}
+              itemLabel="Phrase"
+              addLabel="Add phrase"
+              hint="Set in fern green. Copy them exactly as they appear in the heading."
+            />
             <TextAreaField label="Paragraph" path={["nerc", "eraDifference", "body"]} rows={6} />
             <FieldGrid>
               <TextField label="Capacity line" path={["nercFragments", "capacityLine"]} />

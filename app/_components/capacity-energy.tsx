@@ -6,6 +6,11 @@ import { ArcSurface } from "./motion/arc-surface";
 import { gsap, useGSAP, MQ } from "./motion/gsap";
 import { SplitReveal, FadeUp } from "./motion/reveal";
 
+const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const HEADING_HIGHLIGHTS: readonly string[] = NERC.eraDifference.highlights.filter(Boolean);
+/** Splits the heading around its highlighted phrases (kept, thanks to the capture group). */
+const HEADING_SPLIT = new RegExp(`(${HEADING_HIGHLIGHTS.map(esc).join("|") || "$^"})`);
+
 /* Diagram geometry (viewBox 0 0 1200 640). Illustrative only: no values, no value axes. */
 const VB = { w: 1200, h: 640 };
 const BASE = 520;
@@ -141,9 +146,9 @@ export function CapacityEnergy() {
           id="capacity-title"
           className="font-condensed max-w-[24ch] text-[clamp(1.75rem,3.2vw,3.25rem)] leading-[0.95] text-paper uppercase"
         >
-          {/* "Energy Reliability" in fern, as in the question on the Home page */}
-          {NERC.eraDifference.heading.split(/(Energy Reliability)/).map((part, i) =>
-            part === "Energy Reliability" ? (
+          {/* NERC.eraDifference.highlights in fern, as in the question on the Home page */}
+          {NERC.eraDifference.heading.split(HEADING_SPLIT).map((part, i) =>
+            HEADING_HIGHLIGHTS.includes(part) ? (
               <span key={i} className="text-fern">
                 {part}
               </span>

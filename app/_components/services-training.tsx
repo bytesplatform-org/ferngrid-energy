@@ -19,9 +19,9 @@ const PIN_VH = 6.1;
 const COVER_VH = 1;
 /** Scroll distance (viewport heights) of the approach, from "top 80%" to the pin. */
 const APPROACH_VH = 0.8;
-/** The word the camera dives through, and the letter it dives into. */
-const HOLE_WORD = "SERVICES";
-const HOLE_CHAR = HOLE_WORD.indexOf("I");
+/** The word the camera dives through (the triad's middle word), and the letter it dives into: its "I", else the middle letter. */
+const HOLE_WORD = TRIAD[1].toUpperCase();
+const HOLE_CHAR = HOLE_WORD.includes("I") ? HOLE_WORD.indexOf("I") : Math.floor(HOLE_WORD.length / 2);
 /** Final scale of the dive: well past the point where the "I" fills the screen. */
 const ZOOM_MAX = 90;
 /** Largest size (px) the glyph itself is ever drawn at during the dive. */
@@ -52,9 +52,9 @@ function StaticLayout() {
         id="services-title"
         className="font-condensed text-condensed-xl uppercase"
       >
-        <span className="block text-paper/35">Software</span>{" "}
-        <span className="block">Services</span>{" "}
-        <span className="block text-paper/35">Training</span>
+        <span className="block text-paper/35">{TRIAD[0]}</span>{" "}
+        <span className="block">{TRIAD[1]}</span>{" "}
+        <span className="block text-paper/35">{TRIAD[2]}</span>
       </h2>
       <div className="mt-16 grid gap-16 lg:grid-cols-2 lg:gap-10">
         {rows.map((r) => (
@@ -473,7 +473,7 @@ export function ServicesTraining() {
               className="absolute inset-0 origin-[50%_30%] will-change-transform"
             >
             <h2 id="services-title" className="sr-only">
-              Software. Services. Training.
+              {TRIAD.map((w) => `${w}.`).join(" ")}
             </h2>
 
             {/* ---------------- Services scene ---------------- */}
@@ -548,8 +548,8 @@ export function ServicesTraining() {
               {/* SOFTWARE. / TRAINING. above and below the cut-out word */}
               {(
                 [
-                  ["top", "Software", "calc(50% - 0.92em)"],
-                  ["bottom", "Training", "calc(50% + 0.92em)"],
+                  ["top", TRIAD[0], "calc(50% - 0.92em)"],
+                  ["bottom", TRIAD[2], "calc(50% + 0.92em)"],
                 ] as const
               ).map(([pos, word, top]) => (
                 <p
@@ -685,7 +685,7 @@ export function ServicesTraining() {
                 aria-hidden
                 className="font-condensed absolute inset-x-0 -bottom-[0.14em] flex justify-center overflow-hidden text-[24vw] leading-[0.9] text-paper/[0.08] uppercase"
               >
-                {"Training".split("").map((c, i) => (
+                {trainingServices.bigWord.split("").map((c, i) => (
                   <span key={i} data-tchar className="inline-block">
                     {c}
                   </span>

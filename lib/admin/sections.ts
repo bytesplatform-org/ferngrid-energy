@@ -17,10 +17,25 @@ export type Section = {
 export const SECTIONS: Record<ContentPageId, Section[]> = {
   home: [
     { id: "hero", label: "Hero", where: "Top of the home page", paths: [["home", "hero"]] },
-    { id: "software", label: "Our Software", where: "Home · section 01", paths: [["home", "ourSoftware"], ["fragments", "festName"]] },
-    { id: "glance", label: "At a Glance", where: "Home · the four facts beside Our Software", paths: [["atAGlance"]] },
-    { id: "hourly", label: "Hourly Story", where: "Home · capacity vs. energy story and its call to action", paths: [["hourlyCta"], ["fragments", "enoughEnergy"]] },
-    { id: "services", label: "Services & Training", where: "Home · Our Services and Training Services", paths: [["home", "ourServices"], ["home", "trainingServices"], ["fragments", "serviceSteps"], ["fragments", "trainingOfferings"]] },
+    { id: "intro", label: "Intro", where: "Home · the three stacked words right after the hero", paths: [["home", "triad"]] },
+    {
+      id: "software",
+      label: "Software",
+      where: "Home · Our Software, At a Glance and the capacity vs. energy story",
+      paths: [
+        ["home", "ourSoftware"],
+        ["atAGlance"],
+        ["nerc", "eraDifference"],
+        ["nercFragments", "capacityLine"],
+        ["nercFragments", "pointInTime"],
+        ["nercFragments", "energyLine"],
+        ["nercFragments", "everyHour"],
+        ["fragments", "enoughEnergy"],
+        ["hourlyCta"],
+      ],
+    },
+    { id: "services", label: "Services", where: "Home · Our Services", paths: [["home", "ourServices"], ["fragments", "serviceSteps"]] },
+    { id: "training", label: "Training", where: "Home · Training Services", paths: [["home", "trainingServices"], ["fragments", "trainingOfferings"]] },
     { id: "media", label: "Images & Video", where: "Home page media", paths: [] },
   ],
   about: [
@@ -32,7 +47,7 @@ export const SECTIONS: Record<ContentPageId, Section[]> = {
   nerc: [
     { id: "hero", label: "Hero", where: "NERC BAL-007-1 · top of the page", paths: [["nerc", "title"], ["nercFragments", "requireLine"], ["nercFragments", "asOf"]] },
     { id: "requirements", label: "Requirements", where: "NERC BAL-007-1 · New BAL-007-1 Requirements", paths: [["nerc", "requirements"], ["fragments", "eeaForecast"]] },
-    { id: "difference", label: "ERAs vs. Studies", where: "NERC BAL-007-1 (and Home) · how ERAs differ from existing studies", paths: [["nerc", "eraDifference"]] },
+    { id: "difference", label: "ERAs vs. Studies", where: "NERC BAL-007-1 (and the Home page's Software section) · how ERAs differ from existing studies", paths: [["nerc", "eraDifference"]] },
     { id: "festEra", label: "FEST & ERAs", where: "NERC BAL-007-1 · FernGrid Energy and ERAs", paths: [["nerc", "festAndEra"]] },
     { id: "highlights", label: "Highlights", where: "NERC BAL-007-1 · large type and labels", paths: [["nercFragments"]] },
     { id: "media", label: "Images", where: "NERC BAL-007-1 page media", paths: [] },

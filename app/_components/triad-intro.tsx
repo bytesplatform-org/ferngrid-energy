@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { HOME } from "@/lib/content";
 import { ArcSurface } from "./motion/arc-surface";
 import { gsap, ScrollTrigger, useGSAP, MQ } from "./motion/gsap";
 import { cx } from "./ui/primitives";
@@ -14,8 +15,8 @@ const PIN_VH = 2;
 /** Scroll distance (viewport heights) of the approach, from "top 80%" to the pin. */
 const APPROACH_VH = 0.8;
 
-/** The three offerings, stacked (labels). */
-export const TRIAD = ["Software", "Services", "Training"] as const;
+/** The three offerings, stacked (labels, from HOME.triad). */
+export const TRIAD = HOME.triad;
 /** Sized so the three stacked words always fit both the width and the height of the screen. */
 export const TRIAD_FONT = "clamp(3.5rem, min(15vw, 25svh), 16rem)";
 /** Colour of the words that are not highlighted (paper at low opacity). */
@@ -112,7 +113,7 @@ export function TriadIntro() {
       <ArcSurface tone="carbon-deep" parallax="[data-hero-inner]" />
 
       <h2 id="triad-title" className="sr-only">
-        Software. Services. Training.
+        {TRIAD.map((w) => `${w}.`).join(" ")}
       </h2>
 
       <div

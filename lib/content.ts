@@ -46,16 +46,31 @@ export const HOME = {
   hero: {
     title: "FernGrid Energy LLC",
     tagline: "Reliable Software Starts with Reliable Engineering",
+    /** `visible: false` hides a button (set from the admin panel). */
     buttons: {
-      learn: { label: "Learn BAL-007-1", href: ROUTES.nerc },
-      explore: { label: "Explore FEST", href: ROUTES.fest },
-      contact: { label: "Contact Us", href: ROUTES.contact },
+      learn: { label: "Learn BAL-007-1", href: ROUTES.nerc, visible: true },
+      explore: { label: "Explore FEST", href: ROUTES.fest, visible: true },
+      contact: { label: "Contact Us", href: ROUTES.contact, visible: true },
     },
   },
+
+  /** The three offerings stacked after the hero (labels); the middle word is the one the Services scene dives through. */
+  triad: ["Software", "Services", "Training"],
 
   ourSoftware: {
     title: "Our Software",
     body: "FernGrid Energy’s Fuel and Energy Security Tool (FEST) simplifies Near Term Energy Reliability Assessments (ERA), helping Balancing Authorities prepare for their upcoming NERC compliance requirements. Beginning April 2027, Balancing Authorities will now be required to conduct Near Term ERAs to maintain compliance with NERC BAL-007-1.",
+    /** Phrases in the paragraph that light up in fern. */
+    highlights: [
+      "Fuel and Energy Security Tool (FEST)",
+      "Near Term Energy Reliability Assessments (ERA)",
+      "Balancing Authorities",
+      "April 2027",
+      "NERC BAL-007-1",
+    ],
+    /** Giant background word along the bottom edge (label). */
+    bigWord: "Software",
+    button: { label: "Explore FEST ➔", href: ROUTES.fest, visible: true },
   },
 
   ourServices: {
@@ -64,6 +79,8 @@ export const HOME = {
   },
 
   trainingServices: {
+    /** Giant background word along the bottom edge of the Training panel (label). */
+    bigWord: "Training",
     title: "Training Services",
     body: "FernGrid Energy provides comprehensive training and resources to help customers confidently use FEST, allowing them to study their power system’s fuel security for NERC BAL-007-1 Near Term ERAs. Offerings include detailed FEST documentation, on-demand demonstration videos, and General Power Systems Training tailored to your needs by request. Equip your team with the practical knowledge and skills to effectively use FEST, evaluate fuel security, and navigate the challenges of today’s evolving grid.",
   },
@@ -92,6 +109,8 @@ export const NERC = {
   title: "NERC BAL-007-1",
   eraDifference: {
     heading: "How are Energy Reliability Assessments Different than Existing Studies?",
+    /** Phrases in the heading that are set in fern. */
+    highlights: ["Energy Reliability"],
     body: "Unlike traditional capacity studies, which primarily assess whether sufficient generation capacity is available at a point in time, a Near-Term ERA evaluates hourly energy availability sequentially over the study’s time horizon. Evaluating generator fuel storage levels must occur sequentially through time, making Near-Term ERAs inherently different from conventional capacity assessments. Traditional capacity studies evaluate if there is enough capacity. Near-Term ERAs assess if there is enough energy for every hour throughout the study period.",
   },
 
@@ -135,7 +154,7 @@ export const HOURLY_CTA = {
   body: "FernGrid Energy’s Fuel and Energy Security Tool (FEST) conducts Near-Term ERAs for Balancing Authorities by developing hourly generation dispatches to meet demand and maintain operating reserves while accounting for transmission limits, demand response, fuel availability, natural gas constraints, and generator temperature limits. The resulting dispatches are assessed for potential Energy Emergencies in accordance with BAL-007-1.",
   /** Phrases that light up in fern. */
   highlights: ["Fuel and Energy Security Tool (FEST)", "Near-Term ERAs", "Energy Emergencies", "BAL-007-1."],
-  button: { label: "Explore FEST", href: ROUTES.fest },
+  button: { label: "Explore FEST", href: ROUTES.fest, visible: true },
 } as const;
 
 export const AT_A_GLANCE = {

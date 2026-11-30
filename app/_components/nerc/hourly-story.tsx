@@ -20,22 +20,23 @@ const LEVELS = Array.from({ length: HOURS }, (_, i) => {
   );
 });
 
-/** The CTA paragraph as words, flagging the ones inside a highlighted phrase. */
-function ctaWords() {
-  const { body, highlights } = HOURLY_CTA;
-  const marks = new Array<boolean>(body.length).fill(false);
+/** Text as words, flagging the ones inside a highlighted phrase. */
+function markWords(text: string, highlights: readonly string[]) {
+  const marks = new Array<boolean>(text.length).fill(false);
   for (const h of highlights) {
-    const at = body.indexOf(h);
+    const at = h ? text.indexOf(h) : -1;
     if (at >= 0) marks.fill(true, at, at + h.length);
   }
   let pos = 0;
-  return body.split(" ").map((w) => {
+  return text.split(" ").map((w) => {
     const hi = marks[pos];
     pos += w.length + 1;
     return { w, hi };
   });
 }
-const CTA_WORDS = ctaWords();
+const CTA_WORDS = markWords(HOURLY_CTA.body, HOURLY_CTA.highlights);
+/** The question, with NERC.eraDifference.highlights in fern. */
+const HEAD_WORDS = markWords(heading, NERC.eraDifference.highlights);
 
 function StaticLayout() {
   return (
@@ -52,9 +53,11 @@ function StaticLayout() {
       <p className="font-display mt-16 text-[clamp(1.25rem,2vw,1.75rem)] leading-snug text-paper">
         {HOURLY_CTA.body}
       </p>
-      <PillLink href={HOURLY_CTA.button.href} tone="paper" size="lg" icon="right" className="mt-8">
-        {HOURLY_CTA.button.label}
-      </PillLink>
+      {HOURLY_CTA.button.visible && (
+        <PillLink href={HOURLY_CTA.button.href} tone="paper" size="lg" icon="right" className="mt-8">
+          {HOURLY_CTA.button.label}
+        </PillLink>
+      )}
     </div>
   );
 }
@@ -343,17 +346,13 @@ export function HourlyStory() {
                 id="hourly-title"
                 className="font-condensed max-w-[22ch] text-[clamp(2rem,4.6vw,5rem)] leading-[0.92] text-paper uppercase"
               >
-                {heading.split(" ").map((w, i) => (
+                {HEAD_WORDS.map(({ w, hi }, i) => (
                   <Fragment key={i}>
                     {i > 0 && " "}
                     <span className="inline-block overflow-hidden pb-[0.05em] align-bottom">
                       <span
                         data-head-word
-                        className={cx(
-                          "inline-block",
-                          (w === "Energy" || w === "Reliability") &&
-                            "text-fern",
-                        )}
+                        className={cx("inline-block", hi && "text-fern")}
                       >
                         {w}
                       </span>
@@ -477,9 +476,11 @@ export function HourlyStory() {
                   ))}
                 </p>
                 <div data-cta-button className="pointer-events-auto mt-8 md:mt-10">
-                  <PillLink href={HOURLY_CTA.button.href} tone="paper" size="lg" icon="right">
-                    {HOURLY_CTA.button.label}
-                  </PillLink>
+                  {HOURLY_CTA.button.visible && (
+                    <PillLink href={HOURLY_CTA.button.href} tone="paper" size="lg" icon="right">
+                      {HOURLY_CTA.button.label}
+                    </PillLink>
+                  )}
                 </div>
               </div>
             </div>

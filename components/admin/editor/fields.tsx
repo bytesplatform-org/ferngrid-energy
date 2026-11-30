@@ -1,11 +1,13 @@
 "use client";
 import { useId, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronRight, CornerDownRight, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, CornerDownRight, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import { NAV } from "@/lib/content";
 import { cn, wordCount, type Path } from "@/lib/admin/utils";
 import { Button } from "@/components/admin/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/admin/ui/card";
 import { Input } from "@/components/admin/ui/input";
 import { Label } from "@/components/admin/ui/label";
+import { Switch } from "@/components/admin/ui/switch";
 import { Textarea } from "@/components/admin/ui/textarea";
 import { Tooltip } from "@/components/admin/ui/tooltip";
 import { useEditor } from "./editor";
@@ -118,6 +120,73 @@ export function LinkLabelField({ label, path, className }: { label: string; path
   const { get } = useEditor();
   const href = String(get([...path, "href"]) ?? "");
   return <TextField label={label} path={[...path, "label"]} className={className} hint={<>Links to <code className="rounded bg-muted px-1 py-px text-[11px]">{href}</code></>} />;
+}
+
+const CUSTOM = "__custom";
+
+/**
+ * A button on the site: its text, where it links (a site page or any URL), and
+ * whether it's shown. `path` points at a `{ label, href, visible }` object.
+ */
+export function ButtonField({ title, path, className }: { title: string; path: Path; className?: string }) {
+  const { get, update, isEdited } = useEditor();
+  const id = useId();
+  const label = String(get([...path, "label"]) ?? "");
+  const href = String(get([...path, "href"]) ?? "");
+  const visible = get([...path, "visible"]) !== false;
+  const isPage = NAV.some((n) => n.href === href);
+  const [custom, setCustom] = useState(!isPage);
+  const mode = custom ? CUSTOM : href;
+  return (
+    <div className={cn("space-y-3 rounded-xl border border-border p-4", !visible && "bg-zinc-50", isEdited(path) && "border-amber-300/80", className)}>
+      <div className="flex items-center justify-between gap-3">
+        <FieldLabel label={title} edited={isEdited(path)} />
+        <label className="flex items-center gap-2 text-[12px] text-muted-foreground">
+          {visible ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+          {visible ? "Shown" : "Hidden"}
+          <Switch checked={visible} onCheckedChange={(v) => update([...path, "visible"], v)} aria-label={`Show ${title}`} />
+        </label>
+      </div>
+      <div className={cn("grid gap-3", !visible && "opacity-60")}>
+        <div className="space-y-1.5">
+          <Label htmlFor={`${id}-label`} className="text-[12px] text-muted-foreground">Button text</Label>
+          <Input id={`${id}-label`} value={label} onChange={(e) => update([...path, "label"], e.target.value)} className="h-10 bg-zinc-50/60" />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={`${id}-link`} className="text-[12px] text-muted-foreground">Links to</Label>
+          <div className="relative">
+            <select
+              id={`${id}-link`}
+              value={mode}
+              onChange={(e) => {
+                const v = e.target.value;
+                setCustom(v === CUSTOM);
+                if (v !== CUSTOM) update([...path, "href"], v);
+              }}
+              className="h-10 w-full appearance-none rounded-md border border-input bg-zinc-50/60 pl-3 pr-9 text-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+            >
+              {NAV.map((n) => (
+                <option key={n.href} value={n.href}>
+                  {n.label} page ({n.href})
+                </option>
+              ))}
+              <option value={CUSTOM}>Another address…</option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          </div>
+          {custom && (
+            <Input
+              aria-label="Link address"
+              value={href}
+              placeholder="https://… or /page#section"
+              onChange={(e) => update([...path, "href"], e.target.value)}
+              className="h-10 bg-zinc-50/60"
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /* ---- lists ------------------------------------------------------------- */
