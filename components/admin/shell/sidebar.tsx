@@ -1,11 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Lock } from "lucide-react";
+import { areaLocked } from "@/lib/admin/plans";
 import { unreadCount, useAdmin } from "@/lib/admin/store";
 import { cn } from "@/lib/admin/utils";
 import { LogoBadge } from "./logo";
 import { BRAND, NAV_GROUPS } from "./nav";
+import { PlanCard, usePlan } from "./plan";
 import { ProfileMenu } from "./profile-menu";
 
 export function isNavActive(pathname: string, href: string) {
@@ -24,6 +26,7 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const data = useAdmin();
+  const plan = usePlan();
   const badges = { unread: unreadCount(data) };
   return (
     <aside className={cn("flex h-full flex-col bg-sidebar text-sidebar-foreground transition-[width] duration-200", collapsed ? "w-[76px]" : "w-64")}>
@@ -69,7 +72,9 @@ export function Sidebar({
               {group.items.map((item) => {
                 const active = isNavActive(pathname, item.href);
                 const Icon = item.icon;
-                const badge = item.badge ? badges[item.badge] : 0;
+                const locked = item.area ? areaLocked(plan, item.area) : false;
+                const partial = item.partial && plan !== "platinum";
+                const badge = item.badge && !locked ? badges[item.badge] : 0;
                 return (
                   <li key={item.href} className="relative">
                     {active && <span className={cn("absolute top-1/2 h-7 w-1 -translate-y-1/2 rounded-r-full bg-brand", collapsed ? "-left-3" : "-left-4")} />}
@@ -85,7 +90,16 @@ export function Sidebar({
                       )}
                     >
                       <Icon className={cn("size-5 shrink-0", active ? "text-brand" : "text-sidebar-foreground")} />
-                      {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+                      {!collapsed && <span className={cn("flex-1 truncate", locked && !active && "text-sidebar-muted")}>{item.label}</span>}
+                      {!collapsed && (locked || partial) && (
+                        <span
+                          title={locked ? "Not included in your plan" : "Only some settings are included in your plan"}
+                          className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-sidebar-muted"
+                        >
+                          <Lock className="size-3" />
+                          {partial && "Partial"}
+                        </span>
+                      )}
                       {badge > 0 &&
                         (collapsed ? (
                           <span className="absolute right-2 top-1.5 size-2 rounded-full bg-brand" aria-label={`${badge} unread`} />
@@ -100,7 +114,8 @@ export function Sidebar({
           </div>
         ))}
       </nav>
-      <div className="px-3 pb-4">
+      <div className="space-y-3 px-3 pb-4">
+        <PlanCard compact={collapsed} />
         <ProfileMenu onNavigate={onNavigate} compact={collapsed} />
       </div>
     </aside>

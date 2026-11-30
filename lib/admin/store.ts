@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from "react";
 import { defaultContent, type ContentPageId, type SiteContent } from "./site-content";
 import { sampleEnquiries, type Enquiry, type EnquiryStatus } from "./enquiries";
+import { dayKey, weekKey } from "./plans";
 
 const STORAGE_KEY = "fg_admin_demo_v1";
 
@@ -25,6 +26,8 @@ export type AdminState = {
   savedAt: Partial<Record<ContentPageId, string>>;
   activity: ActivityItem[];
   enquiries: Enquiry[];
+  /** What capped plans have used: pages whose text was saved, per day; image changes, per week (Monday). */
+  usage: { pages: Record<string, ContentPageId[]>; images: Record<string, number> };
 };
 
 function hash(text: string): string {
@@ -36,7 +39,7 @@ function hash(text: string): string {
 const SEED = hash(JSON.stringify(defaultContent()));
 
 function freshState(): AdminState {
-  return { seed: SEED, content: defaultContent(), savedAt: {}, activity: [], enquiries: sampleEnquiries() };
+  return { seed: SEED, content: defaultContent(), savedAt: {}, activity: [], enquiries: sampleEnquiries(), usage: { pages: {}, images: {} } };
 }
 
 function load(): AdminState {
@@ -44,7 +47,9 @@ function load(): AdminState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as AdminState;
-      if (saved?.seed === SEED && saved.content && Array.isArray(saved.enquiries)) return saved;
+      if (saved?.seed === SEED && saved.content && Array.isArray(saved.enquiries)) {
+        return { ...saved, usage: saved.usage ?? { pages: {}, images: {} } };
+      }
     }
   } catch {
     /* private mode or corrupt JSON: fall through to fresh data */
@@ -102,15 +107,27 @@ function activity(page: ActivityItem["page"], title: string): ActivityItem {
 
 /* ---- content ----------------------------------------------------------- */
 
-export function saveContent(page: ContentPageId, content: SiteContent, summary: string) {
+/** `usage`: what this save uses up on a capped plan (text changed on the page; images replaced). */
+export function saveContent(page: ContentPageId, content: SiteContent, summary: string, usage?: { text: boolean; images: number }) {
   const s = current();
+  const day = dayKey();
+  const week = weekKey();
+  const today = s.usage.pages[day] ?? [];
   commit({
     ...s,
     content,
     savedAt: { ...s.savedAt, [page]: new Date().toISOString() },
     activity: [activity(page, summary), ...s.activity].slice(0, 30),
+    usage: {
+      // keep only the current day and week
+      pages: { [day]: usage?.text && !today.includes(page) ? [...today, page] : today },
+      images: { [week]: (s.usage.images[week] ?? 0) + (usage?.images ?? 0) },
+    },
   });
 }
+
+export const pagesToday = (s: AdminState) => s.usage.pages[dayKey()] ?? [];
+export const imagesThisWeek = (s: AdminState) => s.usage.images[weekKey()] ?? 0;
 
 export function resetDemo() {
   commit(freshState());

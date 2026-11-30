@@ -5,10 +5,13 @@ import { Button } from "@/components/admin/ui/button";
 import { GlobalSearch } from "./global-search";
 import { NAV_ITEMS, SITE_HREF } from "./nav";
 import { NotificationsMenu } from "./notifications-menu";
+import { usePlan } from "./plan";
+import { areaLocked } from "@/lib/admin/plans";
 import { isNavActive } from "./sidebar";
 
 export function Header({ onMenu }: { onMenu: () => void }) {
   const pathname = usePathname();
+  const plan = usePlan();
   const title = [...NAV_ITEMS].reverse().find((n) => isNavActive(pathname, n.href))?.label ?? "Admin";
   return (
     <header className="sticky top-0 z-30 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85 lg:rounded-t-[24px]">
@@ -27,7 +30,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
             <ExternalLink /> View site
           </a>
         </Button>
-        <NotificationsMenu />
+        {!areaLocked(plan, "enquiries") && <NotificationsMenu />}
       </div>
     </header>
   );

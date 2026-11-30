@@ -10,6 +10,7 @@ import { Label } from "@/components/admin/ui/label";
 import { Switch } from "@/components/admin/ui/switch";
 import { Textarea } from "@/components/admin/ui/textarea";
 import { Tooltip } from "@/components/admin/ui/tooltip";
+import { LockChip } from "@/components/admin/shell/plan";
 import { useEditor } from "./editor";
 
 /* ---- layout ------------------------------------------------------------ */
@@ -45,12 +46,25 @@ export function FieldGrid({ children, className }: { children: React.ReactNode; 
   return <div className={cn("grid gap-5 md:grid-cols-2", className)}>{children}</div>;
 }
 
-function FieldLabel({ htmlFor, label, edited, extra }: { htmlFor?: string; label: string; edited?: boolean; extra?: React.ReactNode }) {
+function FieldLabel({
+  htmlFor,
+  label,
+  edited,
+  extra,
+  locked,
+}: {
+  htmlFor?: string;
+  label: string;
+  edited?: boolean;
+  extra?: React.ReactNode;
+  locked?: boolean;
+}) {
   return (
     <div className="flex items-center justify-between gap-2">
       <Label htmlFor={htmlFor} className="flex items-center gap-1.5 text-[13px]">
         {label}
         {edited && <span className="rounded-full bg-amber-100 px-1.5 text-[10px] font-medium leading-4 text-amber-700">Edited</span>}
+        {locked && <LockChip label="Not in your plan" />}
       </Label>
       {extra && <span className="text-[11px] text-muted-foreground tabular">{extra}</span>}
     </div>
@@ -78,13 +92,22 @@ export function TextField({
   className?: string;
   type?: "text" | "email" | "tel" | "url";
 }) {
-  const { get, update, isEdited } = useEditor();
+  const { get, update, isEdited, isLocked } = useEditor();
   const id = useId();
   const value = String(get(path) ?? "");
+  const locked = isLocked(path);
   return (
     <div className={cn("space-y-1.5", className)}>
-      <FieldLabel htmlFor={id} label={label} edited={isEdited(path)} />
-      <Input id={id} type={type} value={value} placeholder={placeholder} onChange={(e) => update(path, e.target.value)} className="h-10 bg-zinc-50/60" />
+      <FieldLabel htmlFor={id} label={label} edited={isEdited(path)} locked={locked} />
+      <Input
+        id={id}
+        type={type}
+        value={value}
+        placeholder={placeholder}
+        disabled={locked}
+        onChange={(e) => update(path, e.target.value)}
+        className="h-10 bg-zinc-50/60"
+      />
       <Hint>{hint}</Hint>
     </div>
   );
@@ -103,13 +126,21 @@ export function TextAreaField({
   rows?: number;
   className?: string;
 }) {
-  const { get, update, isEdited } = useEditor();
+  const { get, update, isEdited, isLocked } = useEditor();
   const id = useId();
   const value = String(get(path) ?? "");
+  const locked = isLocked(path);
   return (
     <div className={cn("space-y-1.5", className)}>
-      <FieldLabel htmlFor={id} label={label} edited={isEdited(path)} extra={`${wordCount(value)} words`} />
-      <Textarea id={id} rows={rows} value={value} onChange={(e) => update(path, e.target.value)} className="bg-zinc-50/60 leading-relaxed" />
+      <FieldLabel htmlFor={id} label={label} edited={isEdited(path)} extra={`${wordCount(value)} words`} locked={locked} />
+      <Textarea
+        id={id}
+        rows={rows}
+        value={value}
+        disabled={locked}
+        onChange={(e) => update(path, e.target.value)}
+        className="bg-zinc-50/60 leading-relaxed"
+      />
       <Hint>{hint}</Hint>
     </div>
   );

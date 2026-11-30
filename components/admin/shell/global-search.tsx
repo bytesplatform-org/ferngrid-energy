@@ -8,6 +8,8 @@ import { SECTIONS } from "@/lib/admin/sections";
 import { CONTENT_PAGES } from "@/lib/admin/site-content";
 import { useAdmin } from "@/lib/admin/store";
 import { cn, getIn, relativeTime } from "@/lib/admin/utils";
+import { areaLocked } from "@/lib/admin/plans";
+import { usePlan } from "./plan";
 
 type Group = "Pages" | "Website copy" | "FAQ" | "Enquiries";
 
@@ -39,6 +41,7 @@ function snippet(text: string, term: string) {
 
 export function GlobalSearch() {
   const data = useAdmin();
+  const plan = usePlan();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -89,7 +92,7 @@ export function GlobalSearch() {
         ),
     );
 
-    data.enquiries
+    if (!areaLocked(plan, "enquiries")) data.enquiries
       .filter((e) => has(fullName(e)) || has(e.business) || has(e.email))
       .slice(0, 8)
       .forEach((e) =>
@@ -103,7 +106,7 @@ export function GlobalSearch() {
       );
 
     return out.slice(0, 30);
-  }, [q, data]);
+  }, [q, data, plan]);
 
   const go = (r: Result) => {
     setOpen(false);
@@ -127,7 +130,7 @@ export function GlobalSearch() {
           className="flex h-10 w-10 items-center justify-center gap-2.5 rounded-xl border border-border bg-zinc-50 text-sm text-muted-foreground transition-colors hover:bg-zinc-100 md:w-full md:justify-start md:px-4"
         >
           <Search className="size-[18px]" />
-          <span className="hidden flex-1 truncate text-left md:block">Search pages, copy, enquiries…</span>
+          <span className="hidden flex-1 truncate text-left md:block">{areaLocked(plan, "enquiries") ? "Search pages and copy…" : "Search pages, copy, enquiries…"}</span>
           <kbd className="hidden rounded border border-border bg-card px-1.5 py-0.5 font-sans text-[10px] font-medium md:inline">⌘K</kbd>
         </button>
       </DialogPrimitive.Trigger>

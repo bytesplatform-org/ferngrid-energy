@@ -1,12 +1,12 @@
 import { CircleHelp, Gauge, House, Inbox, Info, LayoutDashboard, Mail, Settings, ShieldCheck, type LucideIcon } from "lucide-react";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon; badge?: "unread" };
+export type NavItem = { href: string; label: string; icon: LucideIcon; badge?: "unread"; area?: "dashboard" | "enquiries"; partial?: boolean };
 
 export const NAV_GROUPS: { heading?: string; items: NavItem[] }[] = [
   {
     items: [
-      { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/admin/enquiries", label: "Enquiries", icon: Inbox, badge: "unread" },
+      { href: "/admin", label: "Dashboard", icon: LayoutDashboard, area: "dashboard" },
+      { href: "/admin/enquiries", label: "Enquiries", icon: Inbox, badge: "unread", area: "enquiries" },
     ],
   },
   {
@@ -22,7 +22,7 @@ export const NAV_GROUPS: { heading?: string; items: NavItem[] }[] = [
   },
   {
     heading: "Settings",
-    items: [{ href: "/admin/settings", label: "Site Settings", icon: Settings }],
+    items: [{ href: "/admin/settings", label: "Site Settings", icon: Settings, partial: true }],
   },
 ];
 
