@@ -35,3 +35,6 @@ Before the final response, run one reporting pass. If candidates remain, from th
 
 - A page that should not be indexed (thank-you pages, drafts): add its route to `EXCLUDE`.
 - A dynamic route (`[slug]`): the scan skips it, so add each of its URLs to `EXTRA_URLS` (or generate them there from the same data the page uses).
+
+don't create/change branch yourself unless user tells you otherwise
+don't stage, commit or push yourself unless user tells you otherwise
