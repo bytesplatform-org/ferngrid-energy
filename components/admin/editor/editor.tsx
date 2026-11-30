@@ -1,7 +1,7 @@
 "use client";
 import { createContext, use, useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CalendarClock, ExternalLink, Info, Lock, Save, Undo2 } from "lucide-react";
+import { CalendarClock, ExternalLink, Lock, Save, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { LIMITS, PLAN_INFO, isTextPage, pathLocked, tabLocked, type Plan } from "@/lib/admin/plans";
 import { SECTIONS } from "@/lib/admin/sections";
@@ -148,7 +148,7 @@ export function EditorPage({
   const savedAt = store.savedAt[page];
   return (
     <EditorContext value={value}>
-      <div className="space-y-5">
+      <div className="flex flex-col gap-5">
         <PageHeader
           title={meta.label}
           description={
@@ -179,7 +179,6 @@ export function EditorPage({
           }
           className="mb-0"
         />
-        <DemoNotice />
         {capped && <PlanNotice page={page} today={today} textLocked={textLocked} imagesLeft={imagesLeft} plan={plan} />}
         {children}
         {dirty && (
@@ -198,18 +197,6 @@ export function EditorPage({
         )}
       </div>
     </EditorContext>
-  );
-}
-
-export function DemoNotice() {
-  return (
-    <div className="flex items-start gap-2.5 rounded-xl border border-brand/40 bg-primary-soft px-3.5 py-2.5 text-[13px] text-[#3a4a2c]">
-      <Info className="mt-px size-4 shrink-0" />
-      <p>
-        <span className="font-medium">Demo mode.</span> Saving keeps your changes in this browser so you can review them here. The live website
-        won&apos;t change until the database is connected.
-      </p>
-    </div>
   );
 }
 

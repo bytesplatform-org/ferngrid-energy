@@ -109,7 +109,7 @@ export function EnquiriesView() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Enquiries"
         description={`${data.enquiries.length} enquiries from the website contact form · ${unread} unread`}
