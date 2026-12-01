@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
-import { CONTACT } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
 import { ContactHero } from "../_components/contact/contact-hero";
 import { ContactForm } from "../_components/contact/contact-form";
 import { Footer } from "../_components/footer";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description: CONTACT.intro,
-};
+export const metadata: Metadata = pageMetadata("contact");
 
 /** Hero, the form, then the site footer. */
 export default function ContactPage() {
