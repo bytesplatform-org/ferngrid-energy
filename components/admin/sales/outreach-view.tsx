@@ -289,7 +289,7 @@ function TemplatesTab() {
             </div>
           </Card>
           <Card className="h-fit p-5">
-            <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Preview · {sample?.name} at {sampleAccount?.name}</div>
+            <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Preview · {sample ? `${sample.name} at ${sampleAccount?.name ?? "their company"}` : "with placeholder names until you add a contact"}</div>
             <div className="mt-3 border-b border-border pb-3 text-[14px] font-semibold">{fillTemplate(draft.subject, sample, sampleAccount) || "(no subject)"}</div>
             <p className="mt-3 whitespace-pre-line text-[13.5px] leading-relaxed text-zinc-700">{fillTemplate(draft.body, sample, sampleAccount)}</p>
           </Card>

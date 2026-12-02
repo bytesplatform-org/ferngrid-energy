@@ -2,7 +2,10 @@
 
 import Image from "next/image";
 import { Fragment, useRef, useState } from "react";
-import { HOME, SITE } from "@/lib/content";
+import type { SiteContent } from "@/lib/admin/site-content";
+import { Block } from "./content/block";
+import { useContent } from "./content/content-provider";
+import { useMediaImage } from "./content/media";
 import { gsap, ScrollTrigger, useGSAP, MQ } from "./motion/gsap";
 import { ArrowUpRight, PillLink, cx } from "./ui/primitives";
 import pylon from "@/public/images/about-pylon.webp";
@@ -10,14 +13,16 @@ import pylon from "@/public/images/about-pylon.webp";
 const ACCENT = "reliable engineering";
 
 /** The three verbatim headline lines, split into words; the accent words are flagged. */
-function headlineWords() {
-  const [l1, l2, l3] = HOME.closing.lines;
-  const [before, after] = l3.split(ACCENT);
+function headlineWords(closingLines: SiteContent["home"]["closing"]["lines"]) {
+  const [l1, l2, l3] = closingLines;
   const plain = (s: string) =>
     s
       .split(" ")
       .filter(Boolean)
       .map((w) => ({ w, accent: false, tail: "" }));
+  // The accent sweep only applies while the line still contains the phrase (it's editable).
+  if (!l3.includes(ACCENT)) return [plain(l1), plain(l2), plain(l3)];
+  const [before, after] = l3.split(ACCENT);
   const accentWords = ACCENT.split(" ").map((w, i, all) => ({
     w,
     accent: true,
@@ -50,10 +55,16 @@ export function ClosingCta({
   footer?: boolean;
 } = {}) {
   const Root = footer ? "footer" : "section";
+  const { home: HOME, site: SITE } = useContent();
   const { closing } = HOME;
+  const pylonImg = useMediaImage(
+    "closingPhoto",
+    pylon,
+    "Transmission pylon fading into fog over a snowy hillside",
+  );
   const ref = useRef<HTMLElement>(null);
   const [copied, setCopied] = useState(false);
-  const lines = headlineWords();
+  const lines = headlineWords(closing.lines);
 
   useGSAP(
     () => {
@@ -283,11 +294,10 @@ export function ClosingCta({
           className="absolute inset-x-0 -top-[8%] -bottom-[8%] will-change-transform"
         >
           <Image
-            src={pylon}
-            alt="Transmission pylon fading into fog over a snowy hillside"
+            {...pylonImg}
+            alt={pylonImg.alt}
             fill
             sizes="100vw"
-            placeholder="blur"
             className="photo object-cover object-[70%_50%]"
           />
           <div aria-hidden className="absolute inset-0 bg-carbon/75" />
@@ -339,12 +349,18 @@ export function ClosingCta({
 
         <div className="mt-14 grid gap-12 md:mt-20 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
-            <p
-              data-rise
+            <Block
+              path={["home", "closing", "body"]}
+              attrs={{ "data-rise": "" }}
               className="max-w-[56ch] text-lg leading-relaxed text-paper/80"
             >
-              {closing.body}
-            </p>
+              <p
+                data-rise
+                className="max-w-[56ch] text-lg leading-relaxed text-paper/80"
+              >
+                {closing.body}
+              </p>
+            </Block>
             <div data-rise className="mt-10 flex flex-wrap gap-3">
               {!hideExplore && (
                 <span data-magnet className="inline-block">
@@ -353,7 +369,12 @@ export function ClosingCta({
                     tone="paper"
                     size="lg"
                   >
-                    {closing.buttons.explore.label}
+                    <Block
+                      path={["home", "closing", "buttons", "explore", "label"]}
+                      as="span"
+                    >
+                      {closing.buttons.explore.label}
+                    </Block>
                   </PillLink>
                 </span>
               )}
@@ -364,7 +385,12 @@ export function ClosingCta({
                   size="lg"
                   icon="up-right"
                 >
-                  {closing.buttons.contact.label}
+                  <Block
+                    path={["home", "closing", "buttons", "contact", "label"]}
+                    as="span"
+                  >
+                    {closing.buttons.contact.label}
+                  </Block>
                 </PillLink>
               </span>
             </div>
@@ -430,10 +456,15 @@ export function ClosingCta({
             rel="noopener"
             className="group inline-flex items-center gap-2 hover:text-paper"
           >
-            Made by <span className="text-paper/80 transition-colors group-hover:text-fern">BytesPlatform</span>
+            Made by{" "}
+            <span className="text-paper/80 transition-colors group-hover:text-fern">
+              BytesPlatform
+            </span>
             <ArrowUpRight className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </a>
-          <p className="md:ml-auto">{HOME.footer.copyright}</p>
+          <Block path={["home", "footer", "copyright"]} className="md:ml-auto">
+            <p className="md:ml-auto">{HOME.footer.copyright}</p>
+          </Block>
         </div>
       )}
     </Root>

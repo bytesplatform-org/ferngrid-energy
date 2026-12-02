@@ -1,12 +1,15 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { MetadataRoute } from "next";
-import { SITE } from "@/lib/content";
+import { ROUTES, SITE } from "@/lib/content";
+import { listPublishedArticles } from "@/lib/articles/public";
 
 /**
  * Served at /sitemap.xml. Built from the `app` directory itself: every folder
  * holding a `page.tsx` becomes a URL, so a new page is listed without editing
- * this file. Rendered once at build time.
+ * this file. Published articles (the `[slug]` route) are added from the
+ * database with their last-modified date; the sitemap is cached and refreshed
+ * when an article is saved (the "articles" cache tag).
  *
  * Skipped: private folders (`_components`), parallel-route slots (`@modal`),
  * intercepted routes (`(.)photo`), and dynamic segments (`[slug]`), which have
@@ -23,7 +26,7 @@ const EXCLUDE = new Set<string>(["/admin", "/admin-login"]);
 const isExcluded = (route: string) =>
   [...EXCLUDE].some((ex) => route === ex || route.startsWith(`${ex}/`));
 
-/** URLs the folder scan can't find, such as the pages of a dynamic route. */
+/** URLs the folder scan can't find, such as the pages of a dynamic route (articles are added below). */
 const EXTRA_URLS: string[] = [];
 
 const PAGE_FILE = /^page\.(tsx|ts|jsx|js|mdx|md)$/;
@@ -42,16 +45,41 @@ function findRoutes(dir: string, route: string): string[] {
   return routes;
 }
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const routes = findRoutes(join(process.cwd(), "app"), "")
+/**
+ * The page folders. The app/ sources are traced into the deployment for this
+ * route (outputFileTracingIncludes in next.config.ts); if the folder still can't
+ * be read at runtime, fall back to the site's known pages.
+ */
+function staticRoutes(): string[] {
+  try {
+    return findRoutes(join(process.cwd(), "app"), "");
+  } catch (err) {
+    console.error("sitemap: couldn't scan app/, using the known pages.", err);
+    return Object.values(ROUTES);
+  }
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const routes = staticRoutes()
     .filter((route) => !isExcluded(route))
     .concat(EXTRA_URLS);
 
-  return [...new Set(routes)]
+  const pages: MetadataRoute.Sitemap = [...new Set(routes)]
     .sort((a, b) => (a === "/" ? -1 : b === "/" ? 1 : a.localeCompare(b)))
     .map((route) => ({
       url: route === "/" ? SITE.url : `${SITE.url}${route}`,
       changeFrequency: "monthly",
       priority: route === "/" ? 1 : 0.8,
     }));
+
+  const articles: MetadataRoute.Sitemap = (await listPublishedArticles())
+    .filter((a) => !isExcluded(`/${a.slug}`))
+    .map((a) => ({
+      url: `${SITE.url}/${a.slug}`,
+      lastModified: a.updatedAt,
+      changeFrequency: "monthly",
+      priority: 0.7,
+    }));
+
+  return [...pages, ...articles];
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { SITE } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo/public";
+import { HOME, SITE } from "@/lib/content";
 import { Hero } from "@/app/_components/hero/hero";
 import { TriadIntro } from "@/app/_components/triad-intro";
 import { OurSoftware } from "@/app/_components/our-software";
@@ -8,9 +9,10 @@ import { HourlyStory } from "@/app/_components/nerc/hourly-story";
 import { ServicesTraining } from "@/app/_components/services-training";
 import { Footer } from "@/app/_components/footer";
 
-export const metadata: Metadata = {
-  title: { absolute: `Home | ${SITE.name}` },
-};
+/** Title and description from Page SEO in the admin; the copy in code is the fallback. */
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("/", { title: `Home | ${SITE.name}`, absoluteTitle: true, description: `${HOME.ourSoftware.body.split(". ")[0]}.` });
+}
 
 export default function HomePage() {
   return (

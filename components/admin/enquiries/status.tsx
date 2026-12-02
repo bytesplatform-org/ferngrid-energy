@@ -1,8 +1,8 @@
-import type { EnquiryStatus } from "@/lib/admin/enquiries";
+import { STATUS_LABEL, type EnquiryStatus } from "@/lib/enquiries/types";
 import { Badge } from "@/components/admin/ui/badge";
 
-export const STATUS_LABEL: Record<EnquiryStatus, string> = { new: "New", read: "Read", replied: "Replied" };
-const VARIANT = { new: "warning", read: "secondary", replied: "success" } as const;
+export { STATUS_LABEL };
+const VARIANT = { new: "warning", contacted: "secondary", closed: "success" } as const;
 
 export function StatusBadge({ status }: { status: EnquiryStatus }) {
   return (

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, CircleHelp, FileText, Inbox, Kanban, LayoutPanelTop, Search } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { fullName, INTEREST_SHORT } from "@/lib/admin/enquiries";
+import { fullName, interestShort } from "@/lib/enquiries/types";
 import { SECTIONS } from "@/lib/admin/sections";
 import { CONTENT_PAGES } from "@/lib/admin/site-content";
 import { useAdmin } from "@/lib/admin/store";
@@ -11,6 +11,7 @@ import { cn, getIn, relativeTime } from "@/lib/admin/utils";
 import { areaLocked } from "@/lib/admin/plans";
 import { STAGES } from "@/lib/admin/sales";
 import { usePlan } from "./plan";
+import { useAdminSession, useSiteState } from "./session-context";
 
 type Group = "Pages" | "Website copy" | "FAQ" | "Accounts" | "Deals" | "Enquiries";
 
@@ -42,7 +43,9 @@ function snippet(text: string, term: string) {
 
 export function GlobalSearch() {
   const data = useAdmin();
+  const site = useSiteState();
   const plan = usePlan();
+  const session = useAdminSession();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -72,7 +75,7 @@ export function GlobalSearch() {
     for (const page of CONTENT_PAGES) {
       if (page.id === "faq") continue;
       for (const section of SECTIONS[page.id]) {
-        const hit = has(section.label) ? section.where : section.paths.flatMap((p) => strings(getIn(data.content, p))).find(has);
+        const hit = has(section.label) ? section.where : section.paths.flatMap((p) => strings(getIn(site.content, p))).find(has);
         if (hit) {
           out.push({
             id: `${page.id}-${section.id}`,
@@ -84,14 +87,6 @@ export function GlobalSearch() {
         }
       }
     }
-
-    data.content.faq.categories.forEach((cat) =>
-      cat.items
-        .filter((item) => has(item.q) || strings(item.a).some(has))
-        .forEach((item) =>
-          out.push({ id: item.id, group: "FAQ", title: item.q, subtitle: cat.label, href: `/admin/faq?question=${item.id}` }),
-        ),
-    );
 
     if (!areaLocked(plan, "sales")) {
       const s = data.sales;
@@ -109,21 +104,22 @@ export function GlobalSearch() {
         );
     }
 
-    if (!areaLocked(plan, "enquiries")) data.enquiries
-      .filter((e) => has(fullName(e)) || has(e.business) || has(e.email))
+    // The 50 most recent enquiries (from the server); older ones are searchable in the inbox.
+    if (!areaLocked(plan, "enquiries")) (session?.recent ?? [])
+      .filter((e) => has(fullName(e)) || has(e.company ?? "") || has(e.email))
       .slice(0, 8)
       .forEach((e) =>
         out.push({
           id: e.id,
           group: "Enquiries",
-          title: `${fullName(e)} · ${e.business}`,
-          subtitle: `${e.interests.map((i) => INTEREST_SHORT[i]).join(", ")} · ${relativeTime(e.receivedAt)}`,
+          title: [fullName(e), e.company].filter(Boolean).join(" · "),
+          subtitle: `${e.interests.map(interestShort).join(", ")} · ${relativeTime(e.createdAt)}`,
           href: `/admin/enquiries?enquiry=${e.id}`,
         }),
       );
 
     return out.slice(0, 30);
-  }, [q, data, plan]);
+  }, [q, data, site, plan, session]);
 
   const go = (r: Result) => {
     setOpen(false);

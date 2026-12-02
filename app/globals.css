@@ -224,3 +224,40 @@ html.fg-resume [data-count] {
     display: none !important;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* FAQ answers (Markdown from the admin, see faq-answer.tsx)           */
+/* ------------------------------------------------------------------ */
+.faq-answer .faq-dot {
+  position: absolute;
+  top: 0.62em;
+  left: 0.25rem;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: var(--color-fern);
+}
+.faq-answer .faq-ul .faq-ul {
+  margin-top: 0.5rem;
+}
+.faq-answer .faq-ul .faq-ul > .faq-li {
+  color: rgb(18 22 10 / 0.7);
+}
+.faq-answer .faq-ul .faq-ul .faq-dot {
+  top: 0.75em;
+  width: 0.625rem;
+  height: 1px;
+  border-radius: 0;
+  background: rgb(18 22 10 / 0.4);
+}
+.faq-answer .faq-ol .faq-dot {
+  display: none;
+}
+.faq-answer .faq-ol > .faq-li {
+  padding-left: 0.25rem;
+}
+/* Questions outside the current tab/search, before hydration switches them to
+   hidden="until-found" (see faq-list.tsx). */
+[data-faq-hidden]:not([hidden]) {
+  display: none;
+}

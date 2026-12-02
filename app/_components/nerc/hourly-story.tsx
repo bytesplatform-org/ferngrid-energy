@@ -1,14 +1,14 @@
 "use client";
 
 import { Fragment, useRef, useState } from "react";
-import { FRAGMENTS, HOURLY_CTA, NERC, NERC_FRAGMENTS } from "@/lib/content";
+import { Block } from "../content/block";
+import { useContent } from "../content/content-provider";
 import { ArcSurface } from "../motion/arc-surface";
 import { gsap, ScrollTrigger, SplitText, useGSAP, MQ } from "../motion/gsap";
 import { PillLink, cx } from "../ui/primitives";
 
 const PIN_VH = 6.6;
 const APPROACH_VH = 0.8;
-const { heading, body } = NERC.eraDifference;
 
 /** Hour cells in the strip, and each hour's stored-fuel level (a slow, uneven drawdown; illustrative, no values). */
 const HOURS = 24;
@@ -34,28 +34,39 @@ function markWords(text: string, highlights: readonly string[]) {
     return { w, hi };
   });
 }
-const CTA_WORDS = markWords(HOURLY_CTA.body, HOURLY_CTA.highlights);
-/** The question, with NERC.eraDifference.highlights in fern. */
-const HEAD_WORDS = markWords(heading, NERC.eraDifference.highlights);
-
 function StaticLayout() {
+  const { nerc, hourlyCta: HOURLY_CTA } = useContent();
+  const { heading, body } = nerc.eraDifference;
   return (
     <div className="mx-auto max-w-[1100px] px-5 pb-28 md:px-10">
-      <h2
-        id="hourly-title"
+      <Block
+        path={["nerc", "eraDifference", "heading"]}
+        as="h2"
+        attrs={{ id: "hourly-title" }}
         className="font-condensed text-[clamp(2rem,4.4vw,4.4rem)] leading-[0.95] uppercase"
       >
-        {heading}
-      </h2>
-      <p className="mt-8 text-base leading-relaxed text-paper/80 md:text-lg">
-        {body}
-      </p>
-      <p className="font-display mt-16 text-[clamp(1.25rem,2vw,1.75rem)] leading-snug text-paper">
-        {HOURLY_CTA.body}
-      </p>
+        <h2
+          id="hourly-title"
+          className="font-condensed text-[clamp(2rem,4.4vw,4.4rem)] leading-[0.95] uppercase"
+        >
+          {heading}
+        </h2>
+      </Block>
+      <Block path={["nerc", "eraDifference", "body"]} className="mt-8 text-base leading-relaxed text-paper/80 md:text-lg">
+        <p className="mt-8 text-base leading-relaxed text-paper/80 md:text-lg">
+          {body}
+        </p>
+      </Block>
+      <Block path={["hourlyCta", "body"]} className="font-display mt-16 text-[clamp(1.25rem,2vw,1.75rem)] leading-snug text-paper">
+        <p className="font-display mt-16 text-[clamp(1.25rem,2vw,1.75rem)] leading-snug text-paper">
+          {HOURLY_CTA.body}
+        </p>
+      </Block>
       {HOURLY_CTA.button.visible && (
         <PillLink href={HOURLY_CTA.button.href} tone="paper" size="lg" icon="right" className="mt-8">
-          {HOURLY_CTA.button.label}
+          <Block path={["hourlyCta", "button", "label"]} as="span">
+            {HOURLY_CTA.button.label}
+          </Block>
         </PillLink>
       )}
     </div>
@@ -75,6 +86,11 @@ function StaticLayout() {
  * (Illustrative only: no values, no axes.)
  */
 export function HourlyStory() {
+  const { nerc, nercFragments, fragments, hourlyCta: HOURLY_CTA } = useContent();
+  const { heading, body } = nerc.eraDifference;
+  const CTA_WORDS = markWords(HOURLY_CTA.body, HOURLY_CTA.highlights);
+  /** The question, with nerc.eraDifference.highlights in fern. */
+  const HEAD_WORDS = markWords(heading, nerc.eraDifference.highlights);
   const ref = useRef<HTMLElement>(null);
   const [story, setStory] = useState(false);
 
@@ -308,10 +324,15 @@ export function HourlyStory() {
   );
 
   const lines = [
-    NERC_FRAGMENTS.capacityLine,
-    NERC_FRAGMENTS.energyLine,
-    FRAGMENTS.enoughEnergy,
+    nercFragments.capacityLine,
+    nercFragments.energyLine,
+    fragments.enoughEnergy,
   ];
+  const linePaths = [
+    ["nercFragments", "capacityLine"],
+    ["nercFragments", "energyLine"],
+    ["fragments", "enoughEnergy"],
+  ] as const;
 
   return (
     <section
@@ -342,6 +363,12 @@ export function HourlyStory() {
               data-copy
               className="absolute inset-0 flex flex-col justify-center px-5 pt-16 md:px-10 lg:pl-[8vw]"
             >
+              <Block
+                path={["nerc", "eraDifference", "heading"]}
+                as="h2"
+                attrs={{ id: "hourly-title", "data-head-word": "" }}
+                className="font-condensed max-w-[22ch] text-[clamp(2rem,4.6vw,5rem)] leading-[0.92] text-paper uppercase"
+              >
               <h2
                 id="hourly-title"
                 className="font-condensed max-w-[22ch] text-[clamp(2rem,4.6vw,5rem)] leading-[0.92] text-paper uppercase"
@@ -360,12 +387,19 @@ export function HourlyStory() {
                   </Fragment>
                 ))}
               </h2>
-              <p
-                data-para
+              </Block>
+              <Block
+                path={["nerc", "eraDifference", "body"]}
+                attrs={{ "data-para": "" }}
                 className="mt-6 max-w-[62ch] text-[15px] leading-relaxed text-paper/80 md:mt-8 md:text-[clamp(1rem,1.25vw,1.25rem)]"
               >
-                {body}
-              </p>
+                <p
+                  data-para
+                  className="mt-6 max-w-[62ch] text-[15px] leading-relaxed text-paper/80 md:mt-8 md:text-[clamp(1rem,1.25vw,1.25rem)]"
+                >
+                  {body}
+                </p>
+              </Block>
             </div>
 
             {/* Kinetic line for each beat */}
@@ -382,17 +416,19 @@ export function HourlyStory() {
                     i === 2 && "text-fern",
                   )}
                 >
-                  {l.split(" ").map((w, k) => (
-                    <Fragment key={k}>
-                      {k > 0 && " "}
-                      {/* deep enough for g/y descenders; the negative margin keeps the line spacing */}
-                      <span className="-mb-[0.14em] inline-block overflow-hidden pb-[0.22em] align-bottom">
-                        <span data-line-word className="inline-block">
-                          {w}
+                  <Block path={linePaths[i]} as="span" attrs={{ "data-line-word": "" }} className="inline-block">
+                    {l.split(" ").map((w, k) => (
+                      <Fragment key={k}>
+                        {k > 0 && " "}
+                        {/* deep enough for g/y descenders; the negative margin keeps the line spacing */}
+                        <span className="-mb-[0.14em] inline-block overflow-hidden pb-[0.22em] align-bottom">
+                          <span data-line-word className="inline-block">
+                            {w}
+                          </span>
                         </span>
-                      </span>
-                    </Fragment>
-                  ))}
+                      </Fragment>
+                    ))}
+                  </Block>
                 </p>
               ))}
             </div>
@@ -406,9 +442,11 @@ export function HourlyStory() {
                 data-snap
                 className="relative flex h-[38svh] w-[min(42vw,13rem)] flex-col items-center rounded-[18px] border border-paper/25 bg-paper/5 p-4"
               >
-                <p className="text-label text-paper/60">
-                  {NERC_FRAGMENTS.pointInTime}
-                </p>
+                <Block path={["nercFragments", "pointInTime"]} className="text-label text-paper/60">
+                  <p className="text-label text-paper/60">
+                    {nercFragments.pointInTime}
+                  </p>
+                </Block>
                 <div className="relative mt-4 w-10 flex-1 overflow-hidden rounded-md bg-paper/10">
                   <span
                     data-snap-fill
@@ -423,9 +461,11 @@ export function HourlyStory() {
               data-beat="2"
               className="absolute inset-0 flex flex-col justify-center pt-[16svh]"
             >
-              <p className="text-label mb-4 px-5 text-paper/60 md:px-10">
-                {NERC_FRAGMENTS.everyHour}
-              </p>
+              <Block path={["nercFragments", "everyHour"]} className="text-label mb-4 px-5 text-paper/60 md:px-10">
+                <p className="text-label mb-4 px-5 text-paper/60 md:px-10">
+                  {nercFragments.everyHour}
+                </p>
+              </Block>
               <div
                 data-window
                 className="relative overflow-hidden px-5 md:px-10"
@@ -465,6 +505,11 @@ export function HourlyStory() {
             {/* 3. Call to action → FEST */}
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-5 pt-16 md:px-10">
               <div data-cta className="max-w-[min(100%,62rem)]">
+                <Block
+                  path={["hourlyCta", "body"]}
+                  attrs={{ "data-cta-word": "" }}
+                  className="font-display text-[clamp(1.2rem,2.2vw,2.4rem)] leading-[1.22] text-paper"
+                >
                 <p className="font-display text-[clamp(1.2rem,2.2vw,2.4rem)] leading-[1.22] text-paper">
                   {CTA_WORDS.map(({ w, hi }, i) => (
                     <Fragment key={i}>
@@ -475,10 +520,13 @@ export function HourlyStory() {
                     </Fragment>
                   ))}
                 </p>
+                </Block>
                 <div data-cta-button className="pointer-events-auto mt-8 md:mt-10">
                   {HOURLY_CTA.button.visible && (
                     <PillLink href={HOURLY_CTA.button.href} tone="paper" size="lg" icon="right">
-                      {HOURLY_CTA.button.label}
+                      <Block path={["hourlyCta", "button", "label"]} as="span">
+                        {HOURLY_CTA.button.label}
+                      </Block>
                     </PillLink>
                   )}
                 </div>

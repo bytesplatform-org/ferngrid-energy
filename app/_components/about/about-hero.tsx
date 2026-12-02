@@ -2,33 +2,30 @@
 
 import Image from "next/image";
 import { useRef } from "react";
-import { ABOUT, ABOUT_FRAGMENTS } from "@/lib/content";
+import { Block } from "../content/block";
+import { useContent } from "../content/content-provider";
+import { useMediaImage } from "../content/media";
 import { gsap, useGSAP, MQ } from "../motion/gsap";
 import { introPending, onIntro } from "../motion/intro";
 import { markWords } from "../ui/primitives";
 import banner from "@/public/images/home-banner.webp";
 
-/** The founding sentence, coming into focus once the title has flown past. */
-/** The founding sentence behind the title, with its highlighted phrases. */
-const FOUNDING = markWords(ABOUT.hero.statement, ABOUT.hero.highlights);
 const DRIFT = 26;
 const TEXT_DRIFT = 10;
 
-const TITLE_CHARS = ABOUT.title.split("");
-const CENTER = (TITLE_CHARS.length - 1) / 2;
 /** Small deterministic "random" per letter, so the fly-through is the same every visit. */
 const jitter = (i: number, salt: number) => {
   const v = Math.sin((i + 1) * 12.9898 + salt * 78.233) * 43758.5453;
   return v - Math.floor(v); // 0–1
 };
 
-function Title() {
+function Title({ chars }: { chars: string[] }) {
   return (
     <p
       aria-hidden
       className="font-condensed flex justify-center text-[clamp(4rem,19vw,20rem)] leading-[0.82] whitespace-nowrap text-paper uppercase [transform-style:preserve-3d]"
     >
-      {TITLE_CHARS.map((c, i) => (
+      {chars.map((c, i) => (
         // outer span: the scroll fly-through; inner span: the entrance
         <span
           key={i}
@@ -57,6 +54,16 @@ function Title() {
  * - Pointer: the photo drifts against the cursor, the title with it.
  */
 export function AboutHero() {
+  const { about: ABOUT, aboutFragments: ABOUT_FRAGMENTS } = useContent();
+  /** The founding sentence behind the title, with its highlighted phrases. */
+  const FOUNDING = markWords(ABOUT.hero.statement, ABOUT.hero.highlights);
+  const TITLE_CHARS = ABOUT.title.split("");
+  const CENTER = (TITLE_CHARS.length - 1) / 2;
+  const bannerImg = useMediaImage(
+    "aboutBanner",
+    banner,
+    "Wind turbines along a snow-covered ridge under a heavy grey sky",
+  );
   const ref = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -207,12 +214,11 @@ export function AboutHero() {
         >
           <div data-ah-img className="absolute inset-0">
             <Image
-              src={banner}
-              alt="Wind turbines along a snow-covered ridge under a heavy grey sky"
+              {...bannerImg}
+              alt={bannerImg.alt}
               fill
               preload
               sizes="100vw"
-              placeholder="blur"
               className="photo object-cover object-[50%_40%]"
             />
           </div>
@@ -233,36 +239,47 @@ export function AboutHero() {
           </h1>
 
           {/* The founding sentence, behind the title */}
-          <p
-            aria-hidden
-            className="font-display absolute inset-x-0 top-1/2 mx-auto hidden max-w-[22ch] -translate-y-1/2 px-5 text-center motion-safe:[.js_&]:block text-[clamp(1.9rem,4.4vw,4.6rem)] leading-[1.05] text-balance text-paper"
+          <Block
+            path={["about", "hero", "statement"]}
+            attrs={{ "aria-hidden": true, "data-ah-line-word": "" }}
+            className="font-display absolute inset-x-0 top-1/2 mx-auto hidden max-w-[22ch] -translate-y-1/2 px-5 text-center text-[clamp(1.9rem,4.4vw,4.6rem)] leading-[1.05] text-balance text-paper opacity-[0.08] blur-[6px] motion-safe:[.js_&]:block"
           >
-            {FOUNDING.map(({ w, hi }, i) => (
-              <span key={i}>
-                {i > 0 && " "}
-                <span
-                  data-ah-line-word
-                  className={`inline-block opacity-[0.08] blur-[6px] ${hi ? "text-fern" : ""}`}
-                >
-                  {w}
+            <p
+              aria-hidden
+              className="font-display absolute inset-x-0 top-1/2 mx-auto hidden max-w-[22ch] -translate-y-1/2 px-5 text-center motion-safe:[.js_&]:block text-[clamp(1.9rem,4.4vw,4.6rem)] leading-[1.05] text-balance text-paper"
+            >
+              {FOUNDING.map(({ w, hi }, i) => (
+                <span key={i}>
+                  {i > 0 && " "}
+                  <span
+                    data-ah-line-word
+                    className={`inline-block opacity-[0.08] blur-[6px] ${hi ? "text-fern" : ""}`}
+                  >
+                    {w}
+                  </span>
                 </span>
-              </span>
-            ))}
-          </p>
+              ))}
+            </p>
+          </Block>
 
           {/* Title (the camera flies through it on scroll) */}
           <div
             data-ah-text
             className="absolute inset-0 flex items-center justify-center [perspective:900px]"
           >
-            <Title />
+            <Title chars={TITLE_CHARS} />
           </div>
 
           {/* Bottom bar */}
           <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 px-5 pb-6 md:gap-8 md:px-10 md:pb-10">
-            <p data-ah-meta className="text-label text-paper/70">
-              {ABOUT.hero.label}
-            </p>
+            <Block
+              path={["about", "hero", "label"]}
+              className="text-label text-paper/70"
+            >
+              <p data-ah-meta className="text-label text-paper/70">
+                {ABOUT.hero.label}
+              </p>
+            </Block>
             <span
               data-ah-rule
               aria-hidden

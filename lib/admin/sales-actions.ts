@@ -1,7 +1,18 @@
 "use client";
 
 /** Changes to the sales records. Each one also writes to the account's timeline. */
-import type { Enquiry } from "./enquiries";
+/** What converting needs from a website enquiry in the inbox. */
+export type ConvertibleEnquiry = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  business: string;
+  /** Indexes into CONTACT.form.interests. */
+  interests: number[];
+  message: string;
+};
 import {
   PACKAGES,
   fillTemplate,
@@ -9,6 +20,7 @@ import {
   stageLabel,
   type Account,
   type ActivityType,
+  type Campaign,
   type Contact,
   type Deal,
   type PackageId,
@@ -19,7 +31,7 @@ import {
   type Task,
   type Template,
 } from "./sales";
-import { markEnquiryConverted, updateSales } from "./store";
+import { updateSales } from "./store";
 import { isoOffset, uid } from "./utils";
 
 const now = () => new Date().toISOString();
@@ -73,14 +85,15 @@ export function createDeal(input: { accountId: string; contactId: string; packag
 }
 
 /** Website enquiry → account (matched by name), contact (by email) and a new deal. */
-export function convertEnquiry(e: Enquiry, s: SalesData) {
-  let account = s.accounts.find((a) => a.name.toLowerCase() === e.business.toLowerCase());
+export function convertEnquiry(e: ConvertibleEnquiry, s: SalesData) {
+  const business = e.business || `${e.firstName} ${e.lastName}`;
+  let account = s.accounts.find((a) => a.name.toLowerCase() === business.toLowerCase());
   let contact = s.contacts.find((c) => c.email.toLowerCase() === e.email.toLowerCase());
   const newAccount: Account | undefined = account
     ? undefined
     : {
         id: uid("acc"),
-        name: e.business,
+        name: business,
         region: "WECC",
         peakMw: 0,
         fuels: [],
@@ -109,7 +122,6 @@ export function convertEnquiry(e: Enquiry, s: SalesData) {
     enquiryId: e.id,
   });
   if (e.message) logActivity({ type: "note", accountId: account.id, dealId, contactId: contact.id, title: "Enquiry message", body: e.message });
-  markEnquiryConverted(e.id);
   return dealId;
 }
 
@@ -251,4 +263,19 @@ export function enroll(seq: Sequence, contactIds: string[]) {
 
 export function setEnrollmentStatus(id: string, status: "active" | "paused" | "finished") {
   updateSales((s) => ({ ...s, enrollments: s.enrollments.map((e) => (e.id === id ? { ...e, status } : e)) }));
+}
+
+/* ---- campaigns ------------------------------------------------------------------- */
+
+/** Adds a campaign, or updates it when the id already exists. */
+export function saveCampaign(c: Omit<Campaign, "id"> & { id?: string }) {
+  const campaign: Campaign = { ...c, id: c.id ?? uid("cmp") };
+  updateSales((s) => ({
+    ...s,
+    campaigns: s.campaigns.some((x) => x.id === campaign.id) ? s.campaigns.map((x) => (x.id === campaign.id ? campaign : x)) : [campaign, ...s.campaigns],
+  }));
+}
+
+export function deleteCampaign(id: string) {
+  updateSales((s) => ({ ...s, campaigns: s.campaigns.filter((c) => c.id !== id) }));
 }

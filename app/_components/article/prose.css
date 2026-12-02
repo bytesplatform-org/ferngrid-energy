@@ -1,0 +1,156 @@
+/*
+ * Article body typography. Plain CSS (not Tailwind utilities) because the same
+ * Markdown renderer runs on the public article pages and in the admin editor's
+ * live preview, and the admin panel loads its own stylesheet, not globals.css.
+ * Colours are the brand palette: carbon #12160A, fern #87A96B, paper #F8F9F7.
+ */
+.fg-prose {
+  --prose-fg: #12160a;
+  --prose-muted: rgb(18 22 10 / 0.72);
+  --prose-line: rgb(18 22 10 / 0.14);
+  --prose-accent: #4a6438;
+  color: var(--prose-fg);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  overflow-wrap: break-word;
+}
+
+.fg-prose > :first-child {
+  margin-top: 0;
+}
+.fg-prose > :last-child {
+  margin-bottom: 0;
+}
+
+.fg-prose p,
+.fg-prose ul,
+.fg-prose ol,
+.fg-prose blockquote,
+.fg-prose pre,
+.fg-prose .fg-prose-table,
+.fg-prose .fg-prose-img {
+  margin: 1.25em 0;
+}
+
+.fg-prose h2,
+.fg-prose h3,
+.fg-prose h4 {
+  font-family: var(--font-dosis), "Arial Narrow", Arial, sans-serif;
+  line-height: 1.15;
+  letter-spacing: -0.005em;
+  scroll-margin-top: 6rem;
+}
+.fg-prose h2 {
+  margin: 2.2em 0 0.7em;
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  font-weight: 600;
+}
+.fg-prose h3 {
+  margin: 1.8em 0 0.5em;
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+.fg-prose h4 {
+  margin: 1.6em 0 0.4em;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.fg-prose a {
+  color: var(--prose-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.fg-prose a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.fg-prose strong {
+  font-weight: 600;
+}
+
+.fg-prose ul,
+.fg-prose ol {
+  padding-left: 1.4em;
+}
+.fg-prose ul {
+  list-style: disc;
+}
+.fg-prose ol {
+  list-style: decimal;
+}
+.fg-prose li {
+  margin: 0.4em 0;
+}
+.fg-prose li::marker {
+  color: var(--prose-accent);
+}
+.fg-prose li > ul,
+.fg-prose li > ol {
+  margin: 0.4em 0;
+}
+
+.fg-prose blockquote {
+  border-left: 3px solid #87a96b;
+  padding-left: 1.1em;
+  color: var(--prose-muted);
+  font-style: italic;
+}
+
+.fg-prose hr {
+  margin: 2.5em 0;
+  border: 0;
+  border-top: 1px solid var(--prose-line);
+}
+
+.fg-prose code {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.88em;
+  background: rgb(18 22 10 / 0.06);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+}
+.fg-prose pre {
+  overflow-x: auto;
+  background: #12160a;
+  color: #f8f9f7;
+  border-radius: 10px;
+  padding: 1em 1.2em;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.fg-prose pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+.fg-prose .fg-prose-table {
+  overflow-x: auto;
+}
+.fg-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.fg-prose th,
+.fg-prose td {
+  border-bottom: 1px solid var(--prose-line);
+  padding: 0.6em 0.75em;
+  text-align: left;
+  vertical-align: top;
+}
+.fg-prose th {
+  font-weight: 600;
+  border-bottom-color: rgb(18 22 10 / 0.35);
+}
+
+.fg-prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+}

@@ -1,9 +1,9 @@
 "use client";
 import { useMemo, useState } from "react";
-import { CalendarPlus, ListPlus, Plus, Send } from "lucide-react";
+import { CalendarPlus, ListPlus, Plus, Save, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { PACKAGES, REGIONS, SOURCES, fillTemplate, type PackageId, type Region, type Sequence, type Source } from "@/lib/admin/sales";
-import { createAccount, createBooking, createDeal, createTask, enroll, sendEmail } from "@/lib/admin/sales-actions";
+import { PACKAGES, REGIONS, SOURCES, fillTemplate, type Campaign, type PackageId, type Region, type Sequence, type Source } from "@/lib/admin/sales";
+import { createAccount, createBooking, createDeal, createTask, deleteCampaign, enroll, saveCampaign, sendEmail } from "@/lib/admin/sales-actions";
 import { cn, isoOffset } from "@/lib/admin/utils";
 import { Button } from "@/components/admin/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
@@ -463,3 +463,101 @@ export function EnrollDialog({ open, onOpenChange, sequence, preselect = [] }: {
   );
 }
 
+/* ---- add / edit a campaign ------------------------------------------------------- */
+
+const CHANNELS: Campaign["channel"][] = ["Email", "LinkedIn", "Conference", "Website"];
+const COUNTS = [
+  ["reached", "Reached"],
+  ["clicks", "Clicks"],
+  ["enquiries", "Enquiries"],
+  ["deals", "Deals"],
+] as const;
+
+/** Mount with a key per campaign (or "new"), so the form starts from that campaign. */
+export function CampaignDialog({ open, onOpenChange, campaign }: { open: boolean; onOpenChange: (o: boolean) => void; campaign?: Campaign }) {
+  const [name, setName] = useState(campaign?.name ?? "");
+  const [channel, setChannel] = useState<Campaign["channel"]>(campaign?.channel ?? "Email");
+  const [started, setStarted] = useState((campaign?.startedAt ?? isoOffset(0)).slice(0, 10));
+  const [counts, setCounts] = useState({
+    reached: String(campaign?.reached ?? 0),
+    clicks: String(campaign?.clicks ?? 0),
+    enquiries: String(campaign?.enquiries ?? 0),
+    deals: String(campaign?.deals ?? 0),
+  });
+  const num = (v: string) => Math.max(0, Math.round(Number(v) || 0));
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{campaign ? "Edit campaign" : "New campaign"}</DialogTitle>
+          <DialogDescription>Keep the numbers up to date as the campaign runs.</DialogDescription>
+        </DialogHeader>
+        <Row label="Name" htmlFor="cmp-name">
+          <Input id="cmp-name" value={name} maxLength={200} onChange={(e) => setName(e.target.value)} placeholder="e.g. April 2027 deadline countdown" className="h-10" autoFocus />
+        </Row>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Row label="Channel">
+            <Select value={channel} onValueChange={(v) => setChannel(v as Campaign["channel"])} aria-label="Channel">
+              {CHANNELS.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </Select>
+          </Row>
+          <Row label="Started" htmlFor="cmp-start">
+            <Input id="cmp-start" type="date" value={started} onChange={(e) => setStarted(e.target.value)} className="h-9" />
+          </Row>
+        </div>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {COUNTS.map(([k, label]) => (
+            <Row key={k} label={label} htmlFor={`cmp-${k}`}>
+              <Input id={`cmp-${k}`} type="number" min={0} inputMode="numeric" value={counts[k]} onChange={(e) => setCounts((c) => ({ ...c, [k]: e.target.value }))} className="h-9" />
+            </Row>
+          ))}
+        </div>
+        <DialogFooter className="sm:justify-between">
+          {campaign ? (
+            <Button
+              variant="ghost"
+              className="text-red-600 hover:bg-red-50 hover:text-red-700"
+              onClick={() => {
+                deleteCampaign(campaign.id);
+                toast.success("Campaign deleted");
+                onOpenChange(false);
+              }}
+            >
+              <Trash2 /> Delete
+            </Button>
+          ) : (
+            <span />
+          )}
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={!name.trim() || !started}
+              onClick={() => {
+                saveCampaign({
+                  id: campaign?.id,
+                  name: name.trim(),
+                  channel,
+                  startedAt: new Date(`${started}T12:00:00`).toISOString(),
+                  reached: num(counts.reached),
+                  clicks: num(counts.clicks),
+                  enquiries: num(counts.enquiries),
+                  deals: num(counts.deals),
+                });
+                toast.success(campaign ? "Campaign saved" : "Campaign added");
+                onOpenChange(false);
+              }}
+            >
+              {campaign ? <Save /> : <Plus />} {campaign ? "Save" : "Add campaign"}
+            </Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

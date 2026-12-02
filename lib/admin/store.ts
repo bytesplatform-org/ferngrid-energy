@@ -1,104 +1,58 @@
 "use client";
 
 /**
- * Demo data store for the admin panel. Everything lives in this browser's
- * localStorage: saving a page here does NOT change the website. When Supabase is
- * connected, these functions become database reads/writes with the same shapes.
+ * The sales CRM's records in the browser (accounts, deals, outreach, tasks,
+ * marketing). They start from what the admin layout loaded from Supabase; each
+ * change shows at once and is then saved to the database in the background, in
+ * order. If a save fails, the error is shown and the records are reloaded from
+ * the database, so the screen never drifts from what is stored.
  */
 import { useSyncExternalStore } from "react";
-import { defaultContent, type ContentPageId, type SiteContent } from "./site-content";
-import { sampleEnquiries, type Enquiry, type EnquiryStatus } from "./enquiries";
-import { dayKey, weekKey } from "./plans";
-import { sampleSales, type SalesData } from "./sales";
+import { toast } from "sonner";
+import type { SalesData } from "./sales";
+import { reloadSales, saveSalesChanges, type SalesChanges } from "./sales-sync";
 
-const STORAGE_KEY = "fg_admin_demo_v1";
+export type AdminState = { sales: SalesData };
 
-export type ActivityItem = {
-  id: string;
-  page: ContentPageId | "enquiries";
-  title: string;
-  at: string;
+const EMPTY: AdminState = {
+  sales: { accounts: [], contacts: [], deals: [], activities: [], tasks: [], templates: [], sequences: [], enrollments: [], bookings: [], questionnaires: [], campaigns: [] },
 };
-
-export type AdminState = {
-  /** Fingerprint of lib/content.ts when the state was created; a change resets saved copy. */
-  seed: string;
-  content: SiteContent;
-  savedAt: Partial<Record<ContentPageId, string>>;
-  activity: ActivityItem[];
-  enquiries: Enquiry[];
-  /** What capped plans have used: pages whose text was saved, per day; image changes, per week (Monday). */
-  usage: { pages: Record<string, ContentPageId[]>; images: Record<string, number> };
-  /** Accounts, deals, outreach and marketing. */
-  sales: SalesData;
-};
-
-function hash(text: string): string {
-  let h = 5381;
-  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
-  return (h >>> 0).toString(36);
-}
-
-/** Bump when the starting records change shape, so browsers drop older saved data. */
-const DATA_VERSION = "sales-2";
-const SEED = hash(JSON.stringify(defaultContent()) + DATA_VERSION);
-
-function freshState(): AdminState {
-  const enquiries = sampleEnquiries();
-  return { seed: SEED, content: defaultContent(), savedAt: {}, activity: [], enquiries, usage: { pages: {}, images: {} }, sales: sampleSales(enquiries) };
-}
-
-function load(): AdminState {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const saved = JSON.parse(raw) as AdminState;
-      if (saved?.seed === SEED && saved.content && Array.isArray(saved.enquiries)) {
-        return { ...saved, usage: saved.usage ?? { pages: {}, images: {} }, sales: saved.sales ?? sampleSales(saved.enquiries) };
-      }
-    }
-  } catch {
-    /* private mode or corrupt JSON: fall through to fresh data */
-  }
-  return freshState();
-}
 
 let state: AdminState | null = null;
-let serverState: AdminState | null = null;
+/** Whose records these are, so signing in as someone else starts fresh. */
+let owner: string | null = null;
+/** What the database holds as far as this browser knows (the last saved version). */
+let saved: SalesData | null = null;
+let flushQueued = false;
+let chain: Promise<void> = Promise.resolve();
 const listeners = new Set<() => void>();
 
-function current(): AdminState {
-  state ??= load();
-  return state;
-}
+const notify = () => listeners.forEach((l) => l());
 
-function commit(next: AdminState) {
-  state = next;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    /* quota or disabled storage: keep the in-memory copy */
-  }
-  listeners.forEach((l) => l());
+/**
+ * Hands the store the records the admin layout loaded. Only the first copy for
+ * a signed-in admin is used: later layout renders may predate a save still in flight.
+ */
+export function initSales(who: string, sales: SalesData) {
+  // Module state on the server would be shared between requests: browser only.
+  if (typeof window === "undefined") return;
+  if (state && owner === who) return;
+  owner = who;
+  state = { sales };
+  saved = sales;
 }
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === STORAGE_KEY) {
-      state = load();
-      listener();
-    }
-  };
-  window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
   };
 }
 
+const current = () => state ?? EMPTY;
+
 export function useAdmin(): AdminState {
-  return useSyncExternalStore(subscribe, current, () => (serverState ??= freshState()));
+  return useSyncExternalStore(subscribe, current, current);
 }
 
 const noopSubscribe = () => () => {};
@@ -107,74 +61,67 @@ export function useHydrated(): boolean {
   return useSyncExternalStore(noopSubscribe, () => true, () => false);
 }
 
-function activity(page: ActivityItem["page"], title: string): ActivityItem {
-  return { id: `act-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, page, title, at: new Date().toISOString() };
+/* ---- saving ---------------------------------------------------------------- */
+
+/** Records added or changed (a new object) and ids removed, list by list. */
+function diff(prev: SalesData, next: SalesData): SalesChanges | null {
+  const changes: SalesChanges = { upserts: {}, deletes: {} };
+  let any = false;
+  for (const key of Object.keys(next) as (keyof SalesData)[]) {
+    const before = prev[key] as { id: string }[];
+    const after = next[key] as { id: string }[];
+    if (before === after) continue;
+    const old = new Map(before.map((x) => [x.id, x]));
+    const ids = new Set(after.map((x) => x.id));
+    const up = after.filter((x) => old.get(x.id) !== x);
+    const del = before.filter((x) => !ids.has(x.id)).map((x) => x.id);
+    if (up.length) {
+      changes.upserts[key] = up as unknown as Record<string, unknown>[];
+      any = true;
+    }
+    if (del.length) {
+      changes.deletes[key] = del;
+      any = true;
+    }
+  }
+  return any ? changes : null;
 }
 
-/* ---- content ----------------------------------------------------------- */
-
-/** `usage`: what this save uses up on a capped plan (text changed on the page; images replaced). */
-export function saveContent(page: ContentPageId, content: SiteContent, summary: string, usage?: { text: boolean; images: number }) {
-  const s = current();
-  const day = dayKey();
-  const week = weekKey();
-  const today = s.usage.pages[day] ?? [];
-  commit({
-    ...s,
-    content,
-    savedAt: { ...s.savedAt, [page]: new Date().toISOString() },
-    activity: [activity(page, summary), ...s.activity].slice(0, 30),
-    usage: {
-      // keep only the current day and week
-      pages: { [day]: usage?.text && !today.includes(page) ? [...today, page] : today },
-      images: { [week]: (s.usage.images[week] ?? 0) + (usage?.images ?? 0) },
-    },
+/** Saves everything changed since the last save. Several changes in one tick go as one request. */
+function flush() {
+  flushQueued = false;
+  if (!state || !saved) return;
+  const changes = diff(saved, state.sales);
+  if (!changes) return;
+  saved = state.sales;
+  const who = owner;
+  chain = chain.then(async () => {
+    let res: Awaited<ReturnType<typeof saveSalesChanges>>;
+    try {
+      res = await saveSalesChanges(changes);
+    } catch {
+      res = { ok: false, error: "Couldn't reach the server." };
+    }
+    if (res.ok || owner !== who) return;
+    toast.error("Change not saved", { description: res.error });
+    const fresh = await reloadSales().catch(() => null);
+    if (fresh?.ok && fresh.data && owner === who) {
+      state = { sales: fresh.data };
+      saved = fresh.data;
+      notify();
+    }
   });
 }
 
-export const pagesToday = (s: AdminState) => s.usage.pages[dayKey()] ?? [];
-export const imagesThisWeek = (s: AdminState) => s.usage.images[weekKey()] ?? 0;
-
-export function resetDemo() {
-  commit(freshState());
-}
-
-/* ---- enquiries --------------------------------------------------------- */
-
-export function setEnquiryStatus(id: string, status: EnquiryStatus) {
-  const s = current();
-  commit({ ...s, enquiries: s.enquiries.map((e) => (e.id === id ? { ...e, status } : e)) });
-}
-
-export function markAllEnquiriesRead() {
-  const s = current();
-  commit({ ...s, enquiries: s.enquiries.map((e) => (e.status === "new" ? { ...e, status: "read" } : e)) });
-}
-
-export function deleteEnquiry(id: string) {
-  const s = current();
-  const e = s.enquiries.find((x) => x.id === id);
-  commit({
-    ...s,
-    enquiries: s.enquiries.filter((x) => x.id !== id),
-    activity: e ? [activity("enquiries", `Deleted enquiry from ${e.firstName} ${e.lastName}`), ...s.activity].slice(0, 30) : s.activity,
-  });
-}
-
-/* ---- sales ------------------------------------------------------------- */
-
-/** Applies a change to the sales records (see sales-actions.ts). */
+/** Applies a change to the sales records (see sales-actions.ts) and saves it. */
 export function updateSales(fn: (s: SalesData) => SalesData) {
   const s = current();
-  commit({ ...s, sales: fn(s.sales) });
-}
-
-/** Links a website enquiry to the deal created from it. */
-export function markEnquiryConverted(id: string) {
-  const s = current();
-  commit({ ...s, enquiries: s.enquiries.map((e) => (e.id === id && e.status === "new" ? { ...e, status: "read" } : e)) });
-}
-
-export function unreadCount(s: AdminState) {
-  return s.enquiries.filter((e) => e.status === "new").length;
+  const next = fn(s.sales);
+  if (next === s.sales) return;
+  state = { sales: next };
+  notify();
+  if (!flushQueued) {
+    flushQueued = true;
+    queueMicrotask(flush);
+  }
 }

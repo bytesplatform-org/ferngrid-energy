@@ -1,6 +1,9 @@
-import { Building2, ChartNoAxesCombined, CircleHelp, Gauge, House, Inbox, Info, Kanban, LayoutDashboard, ListTodo, Mail, Megaphone, Send, Settings, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Building2, ChartNoAxesCombined, CircleHelp, FileText, Gauge, House, Images, Inbox, Info, Kanban, LayoutDashboard, ListTodo, Mail, Megaphone, Send, Settings, ShieldCheck, type LucideIcon } from "lucide-react";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon; badge?: "unread" | "tasks"; area?: "dashboard" | "enquiries" | "sales"; partial?: boolean };
+export type NavItem = { href: string; label: string; icon: LucideIcon; badge?: "unread" | "tasks"; area?: "dashboard" | "enquiries" | "sales"; partial?: boolean;
+  /** A page-copy editor that only saves in this browser (not yet connected to the database). */
+  demo?: boolean;
+};
 
 export const NAV_GROUPS: { heading?: string; items: NavItem[] }[] = [
   {
@@ -21,13 +24,20 @@ export const NAV_GROUPS: { heading?: string; items: NavItem[] }[] = [
     ],
   },
   {
-    heading: "Website",
+    heading: "Content",
+    items: [
+      { href: "/admin/articles", label: "Articles", icon: FileText },
+      { href: "/admin/faq", label: "FAQ", icon: CircleHelp },
+      { href: "/admin/media", label: "Media Library", icon: Images },
+    ],
+  },
+  {
+    heading: "Page copy",
     items: [
       { href: "/admin/home", label: "Home Page", icon: House },
       { href: "/admin/about", label: "About", icon: Info },
       { href: "/admin/nerc", label: "NERC BAL-007-1", icon: ShieldCheck },
       { href: "/admin/fest", label: "FEST", icon: Gauge },
-      { href: "/admin/faq", label: "FAQ", icon: CircleHelp },
       { href: "/admin/contact", label: "Contact", icon: Mail },
     ],
   },

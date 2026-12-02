@@ -3,9 +3,10 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CircleHelp, FilePen, History, Inbox, LayoutPanelTop, MailCheck, Pencil } from "lucide-react";
-import { fullName, INTEREST_SHORT } from "@/lib/admin/enquiries";
+import { fullName, interestShort, type EnquiryRecord } from "@/lib/enquiries/types";
 import { CONTENT_PAGES } from "@/lib/admin/site-content";
-import { useAdmin, type ActivityItem } from "@/lib/admin/store";
+import type { ActivityItem } from "@/lib/admin/site-state";
+import { useSiteState } from "@/components/admin/shell/session-context";
 import { cn, daysAgo, relativeTime } from "@/lib/admin/utils";
 import { Badge } from "@/components/admin/ui/badge";
 import { Button } from "@/components/admin/ui/button";
@@ -20,13 +21,13 @@ import { StatusBadge } from "@/components/admin/enquiries/status";
 import { EnquiryTrend } from "./enquiry-trend";
 import { dashboardMetrics, interestBreakdown } from "./metrics";
 
-export function DashboardView() {
-  const data = useAdmin();
-  const m = useMemo(() => dashboardMetrics(data.enquiries), [data.enquiries]);
+/** `enquiries`: every enquiry from the database (the rest of the dashboard is the browser demo). */
+export function DashboardView({ enquiries }: { enquiries: EnquiryRecord[] }) {
+  const data = useSiteState();
+  const m = useMemo(() => dashboardMetrics(enquiries), [enquiries]);
   const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   const change = m.last30 - m.prev30;
   const editedThisWeek = Object.values(data.savedAt).filter((iso) => iso && daysAgo(iso) < 7).length;
-  const faqCount = data.content.faq.categories.reduce((n, c) => n + c.items.length, 0);
 
   return (
     <div className="space-y-6">
@@ -58,20 +59,20 @@ export function DashboardView() {
           chart={<MiniBars values={m.weekly} />}
         />
         <StatCard
-          label="Unread Enquiries"
-          value={m.unread}
+          label="New Enquiries"
+          value={m.fresh}
           icon={Inbox}
           trend={{ value: `${m.today}`, label: "received today", direction: "neutral" }}
           chart={<Sparkline values={m.daily} color="#4a6438" />}
         />
         <StatCard
-          label="Replied"
-          value={`${m.replyRate}%`}
+          label="Contacted"
+          value={`${m.contactRate}%`}
           icon={MailCheck}
-          trend={{ value: `${m.awaiting}`, label: "awaiting a reply", direction: "neutral" }}
+          trend={{ value: `${m.awaiting}`, label: "not yet contacted", direction: "neutral" }}
           chart={
             <div className="text-center">
-              <Gauge value={m.replyRate} />
+              <Gauge value={m.contactRate} />
               <div className="text-[10px] text-muted-foreground">of all enquiries</div>
             </div>
           }
@@ -80,23 +81,23 @@ export function DashboardView() {
           label="Website Pages"
           value={CONTENT_PAGES.length - 1}
           icon={LayoutPanelTop}
-          trend={{ value: `${faqCount}`, label: `FAQ answers · ${editedThisWeek} edited this week`, direction: "neutral" }}
+          trend={{ value: `${editedThisWeek}`, label: editedThisWeek === 1 ? "page edited this week" : "pages edited this week", direction: "neutral" }}
         />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,4fr)_minmax(0,6fr)]">
-        <EnquiryTrend enquiries={data.enquiries} />
+        <EnquiryTrend enquiries={enquiries} />
         <Card className="min-w-0">
           <CardHeader className="items-center">
             <CardTitle>Recent Enquiries</CardTitle>
             <ViewAll href="/admin/enquiries" />
           </CardHeader>
-          <RecentEnquiries />
+          <RecentEnquiries enquiries={enquiries} />
         </Card>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,4fr)]">
-        <InterestCard />
+        <InterestCard enquiries={enquiries} />
         <ContentCard />
         <ActivityCard items={data.activity} />
       </div>
@@ -104,8 +105,7 @@ export function DashboardView() {
   );
 }
 
-function RecentEnquiries() {
-  const { enquiries } = useAdmin();
+function RecentEnquiries({ enquiries }: { enquiries: EnquiryRecord[] }) {
   const router = useRouter();
   const rows = enquiries.slice(0, 6);
   if (!rows.length) return <EmptyState icon={Inbox} title="No enquiries yet" className="m-5" />;
@@ -127,20 +127,20 @@ function RecentEnquiries() {
                 <Avatar name={fullName(e)} size="md" />
                 <div className="min-w-0 max-w-[240px]">
                   <div className={cn("truncate text-[13px]", e.status === "new" ? "font-semibold" : "font-medium")}>{fullName(e)}</div>
-                  <div className="truncate text-[12px] text-muted-foreground">{e.business}</div>
+                  <div className="truncate text-[12px] text-muted-foreground">{e.company ?? e.email}</div>
                 </div>
               </div>
             </TableCell>
             <TableCell>
               <div className="flex items-center gap-1">
-                <Badge variant="outline">{INTEREST_SHORT[e.interests[0]]}</Badge>
+                {e.interests[0] && <Badge variant="outline">{interestShort(e.interests[0])}</Badge>}
                 {e.interests.length > 1 && <span className="text-[12px] text-muted-foreground">+{e.interests.length - 1}</span>}
               </div>
             </TableCell>
             <TableCell>
               <StatusBadge status={e.status} />
             </TableCell>
-            <TableCell className="whitespace-nowrap text-right text-[13px] text-zinc-600 tabular">{relativeTime(e.receivedAt)}</TableCell>
+            <TableCell className="whitespace-nowrap text-right text-[13px] text-zinc-600 tabular">{relativeTime(e.createdAt)}</TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -148,8 +148,7 @@ function RecentEnquiries() {
   );
 }
 
-function InterestCard() {
-  const { enquiries } = useAdmin();
+function InterestCard({ enquiries }: { enquiries: EnquiryRecord[] }) {
   const rows = useMemo(() => interestBreakdown(enquiries), [enquiries]);
   const max = Math.max(1, ...rows.map((r) => r.count));
   return (
@@ -160,12 +159,13 @@ function InterestCard() {
           <CardDescription>Interests ticked on the contact form</CardDescription>
         </div>
       </CardHeader>
+      {rows.length === 0 && <p className="px-5 pb-5 text-[13px] text-muted-foreground">Nothing yet: this fills in as enquiries arrive.</p>}
       <ul className="space-y-3 px-5 pb-5">
         {rows.map((r) => (
           <li key={r.index}>
             <Link href={`/admin/enquiries?interest=${r.index}`} className="group block" title={r.label}>
               <div className="flex items-center justify-between gap-3 text-[13px]">
-                <span className="truncate group-hover:underline">{INTEREST_SHORT[r.index]}</span>
+                <span className="truncate group-hover:underline">{interestShort(r.label)}</span>
                 <span className="font-medium tabular">{r.count}</span>
               </div>
               <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-zinc-100">
@@ -180,7 +180,7 @@ function InterestCard() {
 }
 
 function ContentCard() {
-  const { savedAt } = useAdmin();
+  const { savedAt } = useSiteState();
   return (
     <Card className="min-w-0">
       <CardHeader className="items-center">

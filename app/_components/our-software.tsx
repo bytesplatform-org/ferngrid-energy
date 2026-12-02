@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import { Fragment, useRef, useState } from "react";
-import { FRAGMENTS, HOME } from "@/lib/content";
+import { Block } from "./content/block";
+import { useContent } from "./content/content-provider";
+import { useMediaImage } from "./content/media";
 import { gsap, ScrollTrigger, useGSAP, MQ } from "./motion/gsap";
 import { MonoLink, PillLink, cx } from "./ui/primitives";
 import softwareImg from "@/public/images/our-software.webp";
@@ -18,7 +20,9 @@ const PIN_VH = 2;
 /** How far (fraction of the screen) the photo travels while the panel wipes up (the Training panel uses 18%). */
 const MEDIA_DRIFT = 0.18;
 
-/** Split the paragraph into words, flagging those inside a highlight phrase (HOME.ourSoftware.highlights). */
+const SOFTWARE_ALT = "Greyscale desk at dusk: a monitor showing source code beside a desk lamp, laptop and keyboard";
+
+/** Split the paragraph into words, flagging those inside a highlight phrase (home.ourSoftware.highlights). */
 function splitWords(text: string, highlights: readonly string[]) {
   const marks = new Array(text.length).fill(false);
   for (const phrase of highlights) {
@@ -40,19 +44,20 @@ function splitWords(text: string, highlights: readonly string[]) {
 
 /** Static editorial layout (no JS / reduced motion). */
 function StaticLayout() {
-  const { ourSoftware } = HOME;
+  const { home, fragments } = useContent();
+  const { ourSoftware } = home;
+  const img = useMediaImage("ourSoftware", softwareImg, SOFTWARE_ALT);
   // The software's name (verbatim from the paragraph), on two lines.
-  const nameWords = FRAGMENTS.festName.split(" ");
+  const nameWords = fragments.festName.split(" ");
   const titleLines = [nameWords.slice(0, 3), nameWords.slice(3)];
   return (
     <div className="mx-auto grid max-w-[1600px] gap-14 lg:grid-cols-12 lg:gap-10">
       <figure className="relative aspect-[3/4] overflow-hidden bg-paper-warm lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:mt-28">
         <Image
-          src={softwareImg}
-          alt="Greyscale desk at dusk: a monitor showing source code beside a desk lamp, laptop and keyboard"
+          {...img}
+          alt={img.alt}
           fill
           sizes="(min-width: 1024px) 40vw, 100vw"
-          placeholder="blur"
           className="photo object-cover"
         />
         <figcaption className="text-label absolute top-4 left-4 z-10 rounded-full bg-paper px-3 py-1.5 text-carbon">
@@ -61,9 +66,17 @@ function StaticLayout() {
       </figure>
 
       <div className="lg:col-span-7 lg:row-start-1 lg:pr-6">
-        <h2 id="our-software-title" className="font-condensed text-[clamp(2.25rem,4.5vw,4rem)] leading-[0.9] uppercase">
-          {ourSoftware.title}
-        </h2>
+        <Block
+          path={["home", "ourSoftware", "title"]}
+          as="h2"
+          attrs={{ id: "our-software-title" }}
+          className="font-condensed text-[clamp(2.25rem,4.5vw,4rem)] leading-[0.9] uppercase"
+        >
+          <h2 id="our-software-title" className="font-condensed text-[clamp(2.25rem,4.5vw,4rem)] leading-[0.9] uppercase">
+            {ourSoftware.title}
+          </h2>
+        </Block>
+        <Block path={["fragments", "festName"]} className="font-condensed text-condensed-xl mt-6 uppercase lg:text-[clamp(3rem,6vw,7rem)]">
         <p className="font-condensed text-condensed-xl mt-6 uppercase lg:text-[clamp(3rem,6vw,7rem)]">
           {titleLines.map((line, l) => (
             <Fragment key={l}>
@@ -72,13 +85,18 @@ function StaticLayout() {
             </Fragment>
           ))}
         </p>
+        </Block>
       </div>
 
       <div className="max-w-[60ch] lg:col-span-7 lg:row-start-2">
-        <p className="text-base leading-relaxed text-muted md:text-lg">{ourSoftware.body}</p>
+        <Block path={["home", "ourSoftware", "body"]} className="text-base leading-relaxed text-muted md:text-lg">
+          <p className="text-base leading-relaxed text-muted md:text-lg">{ourSoftware.body}</p>
+        </Block>
         {ourSoftware.button.visible && (
           <MonoLink href={ourSoftware.button.href} className="mt-8 text-carbon">
-            {ourSoftware.button.label}
+            <Block path={["home", "ourSoftware", "button", "label"]} as="span">
+              {ourSoftware.button.label}
+            </Block>
           </MonoLink>
         )}
       </div>
@@ -96,7 +114,8 @@ function StaticLayout() {
  * Static editorial layout without JS / under reduced motion.
  */
 export function OurSoftware() {
-  const { ourSoftware } = HOME;
+  const { ourSoftware } = useContent().home;
+  const img = useMediaImage("ourSoftware", softwareImg, SOFTWARE_ALT);
   const ref = useRef<HTMLElement>(null);
   const [story, setStory] = useState(false);
   const words = splitWords(ourSoftware.body, ourSoftware.highlights);
@@ -224,11 +243,10 @@ export function OurSoftware() {
             covering the top edge. */}
         <div data-sw-media className="absolute inset-x-0 -top-[10svh] h-[120svh] will-change-transform">
           <Image
-            src={softwareImg}
-            alt="Greyscale desk at dusk: a monitor showing source code beside a desk lamp, laptop and keyboard"
+            {...img}
+            alt={img.alt}
             fill
             sizes="100vw"
-            placeholder="blur"
             className="photo object-cover"
           />
           <div
@@ -252,6 +270,12 @@ export function OurSoftware() {
         {/* Heading + paragraph */}
         <div className="absolute inset-0 flex flex-col justify-center px-5 pt-20 pb-8 md:px-10 lg:pt-24">
           <div className="w-[min(88vw,640px)] lg:w-[44vw] lg:max-w-[760px]">
+            <Block
+              path={["home", "ourSoftware", "title"]}
+              as="h2"
+              attrs={{ id: "our-software-title" }}
+              className="font-condensed text-[clamp(2.5rem,6vw,6.5rem)] leading-[0.9] text-paper uppercase"
+            >
             <h2
               id="our-software-title"
               className="font-condensed text-[clamp(2.5rem,6vw,6.5rem)] leading-[0.9] text-paper uppercase"
@@ -267,7 +291,13 @@ export function OurSoftware() {
                 </Fragment>
               ))}
             </h2>
+            </Block>
             <span data-sw-rule aria-hidden className="mt-4 block h-[2px] w-20 origin-left bg-fern md:mt-6" />
+            <Block
+              path={["home", "ourSoftware", "body"]}
+              attrs={{ "data-sw-para": "" }}
+              className="font-display mt-5 text-[clamp(1.35rem,2.3vw,2.6rem)] leading-[1.16] text-paper md:mt-7"
+            >
             <p
               data-sw-para
               className="font-display mt-5 text-[clamp(1.35rem,2.3vw,2.6rem)] leading-[1.16] text-paper md:mt-7"
@@ -281,13 +311,16 @@ export function OurSoftware() {
                 </Fragment>
               ))}
             </p>
+            </Block>
           </div>
         </div>
 
         {ourSoftware.button.visible && (
           <div data-cta className="absolute right-5 bottom-[8%] z-10 md:right-10">
             <PillLink href={ourSoftware.button.href} tone="paper" size="lg">
-              {ourSoftware.button.label}
+              <Block path={["home", "ourSoftware", "button", "label"]} as="span">
+                {ourSoftware.button.label}
+              </Block>
             </PillLink>
           </div>
         )}

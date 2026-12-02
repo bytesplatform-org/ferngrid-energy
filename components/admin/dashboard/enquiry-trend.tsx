@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { Enquiry } from "@/lib/admin/enquiries";
+import type { EnquiryRecord } from "@/lib/enquiries/types";
 import { cn } from "@/lib/admin/utils";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/admin/ui/card";
 import { enquirySeries, type TrendRange } from "./metrics";
@@ -27,7 +27,7 @@ function TrendTip({ active, payload, bucket }: { active?: boolean; payload?: { p
   );
 }
 
-export function EnquiryTrend({ enquiries }: { enquiries: Enquiry[] }) {
+export function EnquiryTrend({ enquiries }: { enquiries: EnquiryRecord[] }) {
   const [range, setRange] = useState<TrendRange>("90D");
   const { points, bucket } = useMemo(() => enquirySeries(enquiries, range), [enquiries, range]);
   const total = points.reduce((s, p) => s + p.value, 0);

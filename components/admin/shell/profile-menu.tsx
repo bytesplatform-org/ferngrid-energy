@@ -1,13 +1,9 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import Link from "next/link";
-import { ChevronUp, ExternalLink, LogOut, RotateCcw, Settings } from "lucide-react";
-import { toast } from "sonner";
+import { ChevronUp, ExternalLink, LogOut, Settings } from "lucide-react";
 import { signOut } from "@/lib/admin/actions";
-import { resetDemo, useAdmin } from "@/lib/admin/store";
 import { cn } from "@/lib/admin/utils";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,10 +13,10 @@ import {
 } from "@/components/admin/ui/dropdown-menu";
 import { Avatar } from "@/components/admin/shared/avatar";
 import { SITE_HREF } from "./nav";
+import { useAdminSession } from "./session-context";
 
 export function ProfileMenu({ onNavigate, compact = false }: { onNavigate?: () => void; compact?: boolean }) {
-  const data = useAdmin();
-  const [confirm, setConfirm] = useState(false);
+  const session = useAdminSession();
   const [signingOut, startSignOut] = useTransition();
   const name = "FernGrid Admin";
   return (
@@ -39,7 +35,7 @@ export function ProfileMenu({ onNavigate, compact = false }: { onNavigate?: () =
               <>
                 <span className="min-w-0 flex-1 leading-tight">
                   <span className="block truncate text-[14px] font-medium text-white">{name}</span>
-                  <span className="block truncate text-[12px] text-sidebar-muted">{data.content.site.email}</span>
+                  <span className="block truncate text-[12px] text-sidebar-muted">{session?.email}</span>
                 </span>
                 <ChevronUp className="size-4 shrink-0 text-sidebar-muted transition-transform duration-200 group-data-[state=open]:rotate-180" />
               </>
@@ -57,41 +53,12 @@ export function ProfileMenu({ onNavigate, compact = false }: { onNavigate?: () =
               <Settings /> Site settings
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setConfirm(true)}>
-            <RotateCcw /> Restore original content
-          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem disabled={signingOut} onSelect={() => startSignOut(() => signOut())}>
             <LogOut /> {signingOut ? "Signing out…" : "Sign out"}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-
-      <Dialog open={confirm} onOpenChange={setConfirm}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Restore original content?</DialogTitle>
-            <DialogDescription>
-              Every saved edit to the website copy, the enquiries inbox and the sales records goes back to how it started.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirm(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                resetDemo();
-                setConfirm(false);
-                toast.success("Original content restored");
-              }}
-            >
-              <RotateCcw /> Reset
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

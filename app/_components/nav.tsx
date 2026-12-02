@@ -11,8 +11,10 @@ import {
   useState,
 } from "react";
 import { usePathname } from "next/navigation";
-import { HOME, ROUTES, SITE } from "@/lib/content";
+import { ROUTES } from "@/lib/content";
 import { BigMenu, isActivePath } from "./big-menu";
+import { Block } from "./content/block";
+import { useContent } from "./content/content-provider";
 import { gsap, useGSAP, MQ } from "./motion/gsap";
 import { onIntro } from "./motion/intro";
 import { setScrollLocked } from "./motion/smooth-scroll";
@@ -20,19 +22,15 @@ import { PillLink, cx } from "./ui/primitives";
 import logoMark from "@/public/images/logo-mark.png";
 import logoMarkPaper from "@/public/images/logo-mark-paper.png";
 
-const LINKS = [
-  { label: "Home", href: ROUTES.home },
-  { label: "About", href: ROUTES.about },
-  { label: "NERC BAL-007-1", href: ROUTES.nerc },
-  { label: "FEST", href: ROUTES.fest },
-  { label: "FAQ", href: ROUTES.faq },
-] as const;
-
-/** Desktop links; the current page gets a fern underline and aria-current. */
+/** Desktop links (the site nav without Contact, which is the pill button); the current page gets a fern underline and aria-current. */
 function LinkList({ pathname }: { pathname: string | null }) {
+  const { nav } = useContent();
+  const links = nav
+    .map((l, i) => ({ ...l, i }))
+    .filter((l) => l.href !== ROUTES.contact);
   return (
     <ul className="hidden items-center gap-8 lg:flex">
-      {LINKS.map((l) => {
+      {links.map((l) => {
         const active = isActivePath(pathname, l.href);
         return (
           <li key={l.href}>
@@ -47,7 +45,9 @@ function LinkList({ pathname }: { pathname: string | null }) {
                   : "opacity-75 after:h-px after:scale-x-0 after:bg-current hover:opacity-100 hover:after:scale-x-100",
               )}
             >
-              {l.label}
+              <Block path={["nav", l.i, "label"]} as="span">
+                {l.label}
+              </Block>
             </Link>
           </li>
         );
@@ -153,6 +153,7 @@ function MenuIcon({ open }: { open: boolean }) {
  * - Below 1024px the links move into a full-screen menu overlay.
  */
 export function Nav() {
+  const { site: SITE, home: HOME } = useContent();
   const [open, setOpen] = useState(false);
   const [onLight, setOnLight] = useState(false);
   const menuId = useId();
@@ -279,7 +280,12 @@ export function Nav() {
               // hidden on phones (client request): the wordmark text takes its place
               className="h-10 px-4 max-md:hidden"
             >
-              {HOME.hero.buttons.contact.label}
+              <Block
+                path={["home", "hero", "buttons", "contact", "label"]}
+                as="span"
+              >
+                {HOME.hero.buttons.contact.label}
+              </Block>
             </PillLink>
 
             <button

@@ -1,39 +1,23 @@
 "use client";
 
 import {
-  Fragment,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import { FAQ, type FaqBlock, type FaqItem, type FaqLink } from "@/lib/content";
+import { flushSync } from "react-dom";
 import { ArcSurface } from "../motion/arc-surface";
 import { gsap, ScrollTrigger, useGSAP, MQ } from "../motion/gsap";
 import { getLenis } from "../motion/smooth-scroll";
-import { ArrowUpRight, cx } from "../ui/primitives";
-import { TransitionLink } from "../ui/transition-link";
+import { cx } from "../ui/primitives";
 import { FAQ_OPEN_EVENT } from "./faq-hero";
 
-const ALL = FAQ.categories.flatMap((c) =>
-  c.items.map((it) => ({ ...it, category: c.id })),
-);
-const FIRST = FAQ.categories[0];
-
-/** Plain text of an answer (for search). */
-const answerText = (a: readonly FaqBlock[]) =>
-  a
-    .map((b) =>
-      b.type === "p"
-        ? b.parts.map((p) => (typeof p === "string" ? p : p.text)).join("")
-        : b.items
-            .map((it) =>
-              typeof it === "string" ? it : `${it.text} ${it.sub.join(" ")}`,
-            )
-            .join(" "),
-    )
-    .join(" ");
+/** One question for the list: the answer is already rendered on the server. */
+export type FaqListItem = { id: string; q: string; text: string; answer: ReactNode };
+export type FaqListCategory = { id: string; label: string; items: FaqListItem[] };
 
 /** Wrap matches of `query` in a fern highlight. */
 function hl(text: string, query: string): ReactNode {
@@ -62,125 +46,67 @@ function hl(text: string, query: string): ReactNode {
   return out;
 }
 
-const isExternal = (href: string) => href.startsWith("http");
-
-function InlineLink({ link }: { link: FaqLink }) {
-  const cls =
-    "font-medium text-carbon underline decoration-fern decoration-2 underline-offset-4 hover:text-fern";
-  return isExternal(link.href) ? (
-    <a
-      href={link.href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cls}
-    >
-      {link.text}
-    </a>
-  ) : (
-    <TransitionLink href={link.href} className={cls}>
-      {link.text}
-    </TransitionLink>
-  );
-}
-
-function Answer({ item, query }: { item: FaqItem; query: string }) {
-  return (
-    <div className="max-w-[72ch] space-y-4 pb-8 text-[15px] leading-relaxed text-carbon/80 md:pb-10 md:text-[1.05rem]">
-      {item.a.map((b, i) =>
-        b.type === "p" ? (
-          <p key={i} data-ans>
-            {b.parts.map((part, k) =>
-              typeof part === "string" ? (
-                // "R1." style requirement numbers get a small fern tag
-                /^R\d\./.test(part) ? (
-                  <Fragment key={k}>
-                    <span className="font-condensed mr-1 inline-block rounded-[6px] bg-carbon px-1.5 py-0.5 text-[0.85em] leading-none text-fern">
-                      {part.slice(0, part.indexOf(".") + 1)}
-                    </span>
-                    {hl(part.slice(part.indexOf(".") + 1), query)}
-                  </Fragment>
-                ) : (
-                  <Fragment key={k}>{hl(part, query)}</Fragment>
-                )
-              ) : (
-                <InlineLink key={k} link={part} />
-              ),
-            )}
-          </p>
-        ) : (
-          <ul key={i} data-ans className="space-y-2">
-            {b.items.map((it) => {
-              const text = typeof it === "string" ? it : it.text;
-              return (
-                <li key={text} className="relative pl-6">
-                  <span
-                    aria-hidden
-                    className="absolute top-[0.62em] left-1 size-1.5 rounded-full bg-fern"
-                  />
-                  {hl(text, query)}
-                  {typeof it !== "string" && (
-                    <ul className="mt-2 space-y-1.5">
-                      {it.sub.map((s) => (
-                        <li key={s} className="relative pl-6 text-carbon/70">
-                          <span
-                            aria-hidden
-                            className="absolute top-[0.75em] left-1 h-px w-2.5 bg-carbon/40"
-                          />
-                          {hl(s, query)}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        ),
-      )}
-      {item.sources.length > 0 && (
-        <div data-ans className="flex flex-wrap gap-2 pt-2">
-          {item.sources.map((s) => (
-            <a
-              key={s.href + s.text}
-              href={s.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-label inline-flex items-center gap-2 rounded-full px-3 py-2 text-carbon ring-1 ring-carbon/20 transition-colors hover:bg-carbon hover:text-paper"
-            >
-              {s.text}
-              <ArrowUpRight />
-            </a>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /**
- * The questions: search (across both categories, matches highlighted), category
+ * The questions: search (across all categories, matches highlighted), category
  * tabs with a sliding underline, and an accordion that opens smoothly with the
  * answer rising in. Questions cascade in when the list changes; the hero's
  * floating questions jump straight to their answer.
+ *
+ * Every question and answer is in the HTML, whichever tab is showing: questions
+ * outside the current tab or search are `hidden="until-found"`, so the
+ * browser's find-in-page (and anything reading the page) still reaches them; a
+ * find match switches to its tab and opens it.
  */
-export function FaqList() {
+export function FaqList({ categories }: { categories: FaqListCategory[] }) {
   const ref = useRef<HTMLElement>(null);
-  const [tab, setTab] = useState<string>(FIRST.id);
+  const all = useMemo(
+    () => categories.flatMap((c) => c.items.map((it) => ({ ...it, category: c.id }))),
+    [categories],
+  );
+  const first = categories[0];
+  const [tab, setTab] = useState<string>(first?.id ?? "");
   const [query, setQuery] = useState("");
-  const [openId, setOpenId] = useState<string | null>(FIRST.items[0].id);
+  const [openId, setOpenId] = useState<string | null>(first?.items[0]?.id ?? null);
   const pendingScroll = useRef<string | null>(null);
 
   const q = query.trim();
   const visible = useMemo(() => {
-    if (!q) return ALL.filter((it) => it.category === tab);
+    if (!q) return all.filter((it) => it.category === tab);
     const needle = q.toLowerCase();
-    return ALL.filter(
+    return all.filter(
       (it) =>
         it.q.toLowerCase().includes(needle) ||
-        answerText(it.a).toLowerCase().includes(needle),
+        it.text.toLowerCase().includes(needle),
     );
-  }, [q, tab]);
+  }, [all, q, tab]);
+  const visibleIds = useMemo(() => new Set(visible.map((v) => v.id)), [visible]);
   const listKey = visible.map((v) => v.id).join("|");
+
+  // React writes `hidden` as a plain boolean, so "until-found" is set here.
+  useLayoutEffect(() => {
+    ref.current?.querySelectorAll<HTMLElement>("[data-item]").forEach((el) => {
+      if (visibleIds.has(el.dataset.item!)) el.removeAttribute("hidden");
+      else el.setAttribute("hidden", "until-found");
+    });
+  }, [visibleIds]);
+
+  // Find-in-page matched a hidden question: show its tab and open it.
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const onMatch = (e: Event) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>("[data-item]");
+      const item = el && all.find((it) => it.id === el.dataset.item);
+      if (!item) return;
+      flushSync(() => {
+        setQuery("");
+        setTab(item.category);
+        setOpenId(item.id);
+      });
+    };
+    root.addEventListener("beforematch", onMatch);
+    return () => root.removeEventListener("beforematch", onMatch);
+  }, [all]);
 
   // Hero → open a question.
   useEffect(() => {
@@ -288,7 +214,7 @@ export function FaqList() {
       const mm = gsap.matchMedia();
       mm.add(MQ.motion, () => {
         const items = gsap.utils.toArray<HTMLElement>(
-          "[data-item]",
+          "[data-item]:not([hidden])",
           ref.current,
         );
         if (!seen.current) {
@@ -340,7 +266,7 @@ export function FaqList() {
             aria-label="Question categories"
             className="relative flex flex-wrap gap-x-6 gap-y-2"
           >
-            {FAQ.categories.map((c) => {
+            {categories.map((c) => {
               const active = !q && tab === c.id;
               return (
                 <button
@@ -418,12 +344,14 @@ export function FaqList() {
               No matching questions.
             </p>
           )}
-          {visible.map((item) => {
+          {all.map((item) => {
             const open = openId === item.id;
+            const shown = visibleIds.has(item.id);
             return (
               <div
                 key={item.id}
                 data-item={item.id}
+                data-faq-hidden={shown ? undefined : ""}
                 className="group/item relative border-b border-carbon/15"
               >
                 {/* fern accent bar */}
@@ -486,7 +414,7 @@ export function FaqList() {
                   className="overflow-hidden"
                   style={{ height: 0 }}
                 >
-                  <Answer item={item} query={q} />
+                  {item.answer}
                 </div>
               </div>
             );

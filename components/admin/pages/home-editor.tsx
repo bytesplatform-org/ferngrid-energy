@@ -31,8 +31,8 @@ export function HomeEditor() {
               label="Stacked words"
               path={["home", "triad"]}
               itemLabel="Word"
-              fixed
-              hint="The first word stays lit before Our Software. The same three words return in the Services and Training scenes, where the camera dives through the middle word (it works best when that word contains an “I”)."
+              pinned
+              hint="Each word belongs to its own scene, so the order is fixed: 1 stays lit before Our Software, 2 is the word the camera dives through into Our Services (works best with an “I” in it), 3 leads into Training. You can rename them."
             />
           </SectionCard>
         </SectionPanel>

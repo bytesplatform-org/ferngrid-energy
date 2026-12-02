@@ -1,18 +1,26 @@
 "use client";
 import { createContext, use, useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CalendarClock, ExternalLink, Lock, Save, Undo2 } from "lucide-react";
+import { CalendarClock, ExternalLink, Loader2, Lock, Save, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { LIMITS, PLAN_INFO, isTextPage, pathLocked, tabLocked, type Plan } from "@/lib/admin/plans";
 import { SECTIONS } from "@/lib/admin/sections";
 import { contentPage, type ContentPageId, type MediaKey, type SiteContent } from "@/lib/admin/site-content";
-import { imagesThisWeek, pagesToday, saveContent, useAdmin } from "@/lib/admin/store";
+import { savePageContent } from "@/lib/admin/content-actions";
 import { getIn, relativeTime, setIn, type Path } from "@/lib/admin/utils";
+import { isEmptyStyle, pathKey, type BlockStyle } from "@/lib/site/style";
 import { Badge } from "@/components/admin/ui/badge";
 import { Button } from "@/components/admin/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/admin/ui/tabs";
 import { PageHeader } from "@/components/admin/shared/page-header";
 import { LockedPanel, UpgradeButton, usePlan } from "@/components/admin/shell/plan";
+import { useSiteState } from "@/components/admin/shell/session-context";
+import { BlockPanel } from "./block-panel";
+
+type Styles = Record<string, BlockStyle>;
+
+/** The field the format panel is open on. */
+export type OpenBlock = { path: Path; label: string; multiline: boolean };
 
 type EditorValue = {
   page: ContentPageId;
@@ -31,6 +39,15 @@ type EditorValue = {
   isLocked: (path: Path) => boolean;
   /** Image changes still available this week, counting unsaved replacements (Infinity when unlimited). */
   imagesLeft: number;
+  /** A field's design override (rich text, tag, animation, CSS) in the draft. */
+  getStyle: (path: Path) => BlockStyle | undefined;
+  setStyle: (path: Path, style: BlockStyle | null) => void;
+  styleEdited: (path: Path) => boolean;
+  /** Opens the format panel (rich text, tag, animation, CSS, templates) on a field. */
+  openBlock: (block: OpenBlock) => void;
+  /** Moves the design overrides of a list's items along with them (order[new] = old index, -1 = new item). */
+  reorderStyles: (listPath: Path, order: number[]) => void;
+  saving: boolean;
 };
 
 const EditorContext = createContext<EditorValue | null>(null);
@@ -50,9 +67,13 @@ function changedLabels(page: ContentPageId, from: SiteContent, to: SiteContent, 
   return labels;
 }
 
-/** Text (anything but media) differs between the two versions. */
-function textChanged(from: SiteContent, to: SiteContent) {
-  return !same({ ...from, media: null }, { ...to, media: null });
+/** Style keys whose override differs between two versions (value: the new style or null). */
+function styleChanges(from: Styles, to: Styles): Record<string, BlockStyle | null> {
+  const out: Record<string, BlockStyle | null> = {};
+  for (const k of new Set([...Object.keys(from), ...Object.keys(to)])) {
+    if (!same(from[k] ?? null, to[k] ?? null)) out[k] = to[k] ?? null;
+  }
+  return out;
 }
 
 /** Images given a new replacement in the draft. */
@@ -75,16 +96,28 @@ export function EditorPage({
   media?: readonly MediaKey[];
   children: React.ReactNode;
 }) {
-  const store = useAdmin();
-  const saved = store.content;
+  const site = useSiteState();
+  const router = useRouter();
+  const saved = site.content;
+  const savedStyles = site.styles;
   const [draft, setDraft] = useState(saved);
-  const [base, setBase] = useState(saved);
-  const dirty = useMemo(() => !same(draft, saved), [draft, saved]);
+  const [styles, setStyles] = useState<Styles>(savedStyles);
+  const [base, setBase] = useState({ content: saved, styles: savedStyles });
+  const [openBlock, setOpenBlock] = useState<OpenBlock | null>(null);
+  const [saving, setSaving] = useState(false);
+  /** Set after a save: the next server snapshot replaces the draft (it may be normalised, e.g. sanitized HTML). */
+  const [adopt, setAdopt] = useState(false);
+  const dirty = useMemo(() => !same(draft, saved) || Object.keys(styleChanges(savedStyles, styles)).length > 0, [draft, saved, styles, savedStyles]);
 
-  // Saved copy changed underneath us (demo reset, another tab): follow it unless mid-edit.
-  if (base !== saved) {
-    setBase(saved);
-    if (!dirty || same(draft, base)) setDraft(saved);
+  // Saved copy changed underneath us (our own save, another admin): follow it unless mid-edit.
+  if (base.content !== saved || base.styles !== savedStyles) {
+    const untouched = same(draft, base.content) && same(styles, base.styles);
+    setBase({ content: saved, styles: savedStyles });
+    if (adopt || !dirty || untouched) {
+      setAdopt(false);
+      setDraft(saved);
+      setStyles(savedStyles);
+    }
   }
 
   useEffect(() => {
@@ -96,28 +129,49 @@ export function EditorPage({
 
   const plan = usePlan();
   const capped = plan === "gold";
-  const today = pagesToday(store);
+  const today = site.usage.pagesToday;
   const textLocked = capped && isTextPage(page) && !today.includes(page) && today.length >= LIMITS.gold.pagesPerDay;
   const pendingImages = imageChanges(saved, draft);
-  const imagesLeft = capped ? LIMITS.gold.imagesPerWeek - imagesThisWeek(store) - pendingImages : Infinity;
+  const imagesLeft = capped ? LIMITS.gold.imagesPerWeek - site.usage.imagesThisWeek - pendingImages : Infinity;
 
   const meta = contentPage(page);
-  const save = useCallback(() => {
+  const save = useCallback(async () => {
+    if (saving) return;
     if (imagesLeft < 0) {
       toast.error("Weekly image limit reached", { description: "Keep the current image on some cards, or upgrade to Platinum." });
       return;
     }
+    const changes = styleChanges(savedStyles, styles);
     const labels = changedLabels(page, saved, draft, media);
+    if (Object.keys(changes).length && !labels.length) labels.push("design");
     const summary = labels.length ? `Updated ${labels.join(", ")} on ${meta.label}` : `Saved ${meta.label}`;
-    saveContent(page, draft, summary, { text: isTextPage(page) && textChanged(saved, draft), images: imageChanges(saved, draft) });
-    toast.success(`${meta.label} saved`);
-  }, [draft, saved, page, media, meta.label, imagesLeft]);
+    setSaving(true);
+    try {
+      const res = await savePageContent({ page, content: draft, styles: changes, summary });
+      if (!res.ok) {
+        toast.error("Couldn't save", { description: res.error });
+        return;
+      }
+      setAdopt(true);
+      toast.success(`${meta.label} saved`, { description: "The website shows the change on the next visit." });
+      router.refresh();
+    } catch {
+      toast.error("Couldn't save", { description: "Check your connection and try again." });
+    } finally {
+      setSaving(false);
+    }
+  }, [saving, imagesLeft, savedStyles, styles, page, saved, draft, media, meta.label, router]);
+
+  const discard = useCallback(() => {
+    setDraft(saved);
+    setStyles(savedStyles);
+  }, [saved, savedStyles]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        if (dirty) save();
+        if (dirty) void save();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -131,19 +185,45 @@ export function EditorPage({
       saved,
       dirty,
       get: (path) => getIn(draft, path),
-      isEdited: (path) => !same(getIn(draft, path), getIn(saved, path)),
+      isEdited: (path) => !same(getIn(draft, path), getIn(saved, path)) || !same(styles[pathKey(path)] ?? null, savedStyles[pathKey(path)] ?? null),
       update: (path, v) => setDraft((d) => setIn(d, path, v)),
-      save,
-      discard: () => setDraft(saved),
+      save: () => void save(),
+      discard,
       plan,
       textLocked,
       isLocked: (path) => pathLocked(plan, path),
       imagesLeft,
+      getStyle: (path) => styles[pathKey(path)],
+      setStyle: (path, style) =>
+        setStyles((prev) => {
+          const key = pathKey(path);
+          const next = { ...prev };
+          if (!style || isEmptyStyle(style)) delete next[key];
+          else next[key] = style;
+          return next;
+        }),
+      styleEdited: (path) => !same(styles[pathKey(path)] ?? null, savedStyles[pathKey(path)] ?? null),
+      openBlock: setOpenBlock,
+      reorderStyles: (listPath, order) =>
+        setStyles((prev) => {
+          const prefix = `${pathKey(listPath)}.`;
+          const next: Styles = {};
+          for (const [k, v] of Object.entries(prev)) if (!k.startsWith(prefix)) next[k] = v;
+          order.forEach((from, to) => {
+            if (from < 0) return;
+            const old = `${prefix}${from}`;
+            for (const [k, v] of Object.entries(prev)) {
+              if (k === old || k.startsWith(`${old}.`)) next[`${prefix}${to}${k.slice(old.length)}`] = v;
+            }
+          });
+          return next;
+        }),
+      saving,
     }),
-    [page, draft, saved, dirty, save, plan, textLocked, imagesLeft],
+    [page, draft, saved, dirty, save, discard, plan, textLocked, imagesLeft, styles, savedStyles, saving],
   );
 
-  const savedAt = store.savedAt[page];
+  const savedAt = site.savedAt[page];
   return (
     <EditorContext value={value}>
       <div className="flex flex-col gap-5">
@@ -170,8 +250,8 @@ export function EditorPage({
                   <Undo2 /> Discard
                 </Button>
               )}
-              <Button onClick={save} disabled={!dirty} title="Save (⌘S)">
-                <Save /> Save changes
+              <Button onClick={() => void save()} disabled={!dirty || saving} title="Save (⌘S)">
+                {saving ? <Loader2 className="animate-spin" /> : <Save />} Save changes
               </Button>
             </>
           }
@@ -187,13 +267,14 @@ export function EditorPage({
               <Button size="sm" variant="ghost" className="text-zinc-300 hover:bg-white/10 hover:text-white" onClick={() => value.discard()}>
                 Discard
               </Button>
-              <Button size="sm" onClick={save} className="bg-brand text-brand-foreground hover:bg-[#9bbb80]">
+              <Button size="sm" onClick={() => void save()} disabled={saving} className="bg-brand text-brand-foreground hover:bg-[#9bbb80]">
                 Save changes
               </Button>
             </div>
           </div>
         )}
       </div>
+      <BlockPanel block={openBlock} onClose={() => setOpenBlock(null)} />
     </EditorContext>
   );
 }

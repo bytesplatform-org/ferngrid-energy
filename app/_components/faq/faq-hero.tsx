@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import { Fragment, useRef } from "react";
-import { FAQ, SITE } from "@/lib/content";
+import { Block } from "../content/block";
+import { useContent } from "../content/content-provider";
+import { useMediaImage } from "../content/media";
 import { gsap, useGSAP, MQ } from "../motion/gsap";
 import { introPending, onIntro } from "../motion/intro";
 import { cx } from "../ui/primitives";
@@ -15,11 +17,9 @@ import linesImg from "@/public/images/power-lines.webp";
  * still in the list below.
  */
 const HIDDEN_IN_HERO = new Set(["vs-capacity"]);
-const QUESTIONS = FAQ.categories.flatMap((c) =>
-  c.items
-    .filter((it) => !HIDDEN_IN_HERO.has(it.id))
-    .map((it) => ({ id: it.id, category: c.id, q: it.q })),
-);
+
+/** A question the hero can float (from the same data as the list below). */
+export type HeroQuestion = { id: string; category: string; q: string };
 
 /**
  * Where each question floats (left/top in %, depth 0 = far … 1 = near).
@@ -48,7 +48,19 @@ export const FAQ_OPEN_EVENT = "faq:open";
  * with the cursor). Click a question to jump to its answer.
  * Scroll (pinned): the title blurs away and the questions fly past the camera.
  */
-export function FaqHero() {
+export function FaqHero({
+  questions: all,
+  categoryLabels,
+}: {
+  questions: HeroQuestion[];
+  categoryLabels: string[];
+}) {
+  // One question per spot: extra questions added in the admin stay in the list only.
+  const QUESTIONS = all
+    .filter((it) => !HIDDEN_IN_HERO.has(it.id))
+    .slice(0, SPOTS.length);
+  const { faq: FAQ, site: SITE } = useContent();
+  const linesPhoto = useMediaImage("faqHero", linesImg);
   const ref = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -208,12 +220,11 @@ export function FaqHero() {
         >
           <div data-fqh-img className="absolute inset-0 opacity-30">
             <Image
-              src={linesImg}
-              alt=""
+              {...linesPhoto}
+              alt={linesPhoto.alt}
               fill
               preload
               sizes="100vw"
-              placeholder="blur"
               className="photo object-cover object-[50%_60%]"
             />
           </div>
@@ -274,7 +285,7 @@ export function FaqHero() {
               className="font-condensed max-w-[12ch] text-center text-[clamp(3.4rem,10.5vw,11rem)] leading-[0.86] text-paper uppercase md:max-w-none"
             >
               {FAQ.title.split(" ").map((w, i) => (
-                <Fragment key={w}>
+                <Fragment key={i}>
                   {i > 0 && " "}
                   <span
                     className={cx(
@@ -282,10 +293,7 @@ export function FaqHero() {
                       i === 2 && "md:block",
                     )}
                   >
-                    <span
-                      data-fqh-word
-                      className="inline-block"
-                    >
+                    <span data-fqh-word className="inline-block">
                       {w}
                     </span>
                   </span>
@@ -296,12 +304,22 @@ export function FaqHero() {
 
           {/* Bottom bar */}
           <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 px-5 pb-6 md:gap-8 md:px-10 md:pb-10">
-            <p data-fqh-meta className="text-label text-paper/70">
-              {SITE.name}
-            </p>
-            <span data-fqh-meta aria-hidden className="h-px flex-1 bg-paper/30" />
+            <Block
+              path={["site", "name"]}
+              attrs={{ "data-fqh-meta": "" }}
+              className="text-label text-paper/70"
+            >
+              <p data-fqh-meta className="text-label text-paper/70">
+                {SITE.name}
+              </p>
+            </Block>
+            <span
+              data-fqh-meta
+              aria-hidden
+              className="h-px flex-1 bg-paper/30"
+            />
             <p data-fqh-meta className="text-label hidden text-fern md:block">
-              {FAQ.categories.map((c) => c.label).join(" · ")}
+              {categoryLabels.join(" · ")}
             </p>
           </div>
         </div>

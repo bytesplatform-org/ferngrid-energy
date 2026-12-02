@@ -2,11 +2,13 @@
 
 import Image from "next/image";
 import { Fragment, useRef, useState } from "react";
-import { FRAGMENTS, HOME } from "@/lib/content";
+import { Block } from "./content/block";
+import { useContent } from "./content/content-provider";
+import { useMediaImage } from "./content/media";
 import { ArcSurface } from "./motion/arc-surface";
 import { gsap, ScrollTrigger, SplitText, useGSAP, MQ } from "./motion/gsap";
 import { cx } from "./ui/primitives";
-import { TRIAD, TRIAD_DIM, TRIAD_FONT } from "./triad-intro";
+import { TRIAD_DIM, TRIAD_FONT } from "./triad-intro";
 import servicesImg from "@/public/images/our-services.webp";
 import trainingImg from "@/public/images/training-services.webp";
 
@@ -19,9 +21,6 @@ const PIN_VH = 6.1;
 const COVER_VH = 1;
 /** Scroll distance (viewport heights) of the approach, from "top 80%" to the pin. */
 const APPROACH_VH = 0.8;
-/** The word the camera dives through (the triad's middle word), and the letter it dives into: its "I", else the middle letter. */
-const HOLE_WORD = TRIAD[1].toUpperCase();
-const HOLE_CHAR = HOLE_WORD.includes("I") ? HOLE_WORD.indexOf("I") : Math.floor(HOLE_WORD.length / 2);
 /** Final scale of the dive: well past the point where the "I" fills the screen. */
 const ZOOM_MAX = 90;
 /** Largest size (px) the glyph itself is ever drawn at during the dive. */
@@ -32,18 +31,26 @@ const TRIAD_SIZE = TRIAD_FONT;
 
 /** Static layout (no JS / reduced motion): the two services side by side with their photos. */
 function StaticLayout() {
+  const { home, fragments } = useContent();
+  const TRIAD = home.triad;
+  const servicesPhoto = useMediaImage("ourServices", servicesImg, "");
+  const trainingPhoto = useMediaImage("trainingServices", trainingImg, "");
   const rows = [
     {
       id: "our-services",
-      ...HOME.ourServices,
-      img: servicesImg,
-      items: FRAGMENTS.serviceSteps,
+      key: "ourServices" as const,
+      itemsKey: "serviceSteps" as const,
+      ...home.ourServices,
+      img: servicesPhoto,
+      items: fragments.serviceSteps,
     },
     {
       id: "training-services",
-      ...HOME.trainingServices,
-      img: trainingImg,
-      items: FRAGMENTS.trainingOfferings,
+      key: "trainingServices" as const,
+      itemsKey: "trainingOfferings" as const,
+      ...home.trainingServices,
+      img: trainingPhoto,
+      items: fragments.trainingOfferings,
     },
   ];
   return (
@@ -52,36 +59,47 @@ function StaticLayout() {
         id="services-title"
         className="font-condensed text-condensed-xl uppercase"
       >
-        <span className="block text-paper/35">{TRIAD[0]}</span>{" "}
-        <span className="block">{TRIAD[1]}</span>{" "}
-        <span className="block text-paper/35">{TRIAD[2]}</span>
+        <Block path={["home", "triad", 0]} as="span" className="block text-paper/35">
+          <span className="block text-paper/35">{TRIAD[0]}</span>
+        </Block>{" "}
+        <Block path={["home", "triad", 1]} as="span" className="block">
+          <span className="block">{TRIAD[1]}</span>
+        </Block>{" "}
+        <Block path={["home", "triad", 2]} as="span" className="block text-paper/35">
+          <span className="block text-paper/35">{TRIAD[2]}</span>
+        </Block>
       </h2>
       <div className="mt-16 grid gap-16 lg:grid-cols-2 lg:gap-10">
         {rows.map((r) => (
           <article key={r.id} id={r.id} className="scroll-mt-24">
             <div className="relative aspect-[16/10] overflow-hidden rounded-[18px]">
               <Image
-                src={r.img}
-                alt=""
+                {...r.img}
+                alt={r.img.alt}
                 fill
                 sizes="(min-width: 1024px) 50vw, 100vw"
-                placeholder="blur"
                 className="photo object-cover"
               />
             </div>
-            <h3 className="mt-8 text-2xl font-medium tracking-tight md:text-3xl">
-              {r.title}
-            </h3>
-            <p className="mt-4 max-w-[60ch] text-base leading-relaxed text-muted md:text-lg">
-              {r.body}
-            </p>
+            <Block path={["home", r.key, "title"]} as="h3" className="mt-8 text-2xl font-medium tracking-tight md:text-3xl">
+              <h3 className="mt-8 text-2xl font-medium tracking-tight md:text-3xl">
+                {r.title}
+              </h3>
+            </Block>
+            <Block path={["home", r.key, "body"]} className="mt-4 max-w-[60ch] text-base leading-relaxed text-muted md:text-lg">
+              <p className="mt-4 max-w-[60ch] text-base leading-relaxed text-muted md:text-lg">
+                {r.body}
+              </p>
+            </Block>
             <ul className="mt-6 flex flex-wrap gap-2">
-              {r.items.map((it) => (
+              {r.items.map((it, i) => (
                 <li
                   key={it}
                   className="text-label rounded-full px-3 py-1.5 text-paper ring-1 ring-paper/20"
                 >
-                  {it}
+                  <Block path={["fragments", r.itemsKey, i]} as="span">
+                    {it}
+                  </Block>
                 </li>
               ))}
             </ul>
@@ -105,7 +123,18 @@ function StaticLayout() {
 export function ServicesTraining() {
   const ref = useRef<HTMLElement>(null);
   const [story, setStory] = useState(false);
-  const { ourServices, trainingServices } = HOME;
+  const { home, fragments } = useContent();
+  const { ourServices, trainingServices } = home;
+  const TRIAD = home.triad;
+  /** The word the camera dives through (the triad's middle word), and the letter it dives into: its "I", else the middle letter. */
+  const HOLE_WORD = TRIAD[1].toUpperCase();
+  const HOLE_CHAR = HOLE_WORD.includes("I") ? HOLE_WORD.indexOf("I") : Math.floor(HOLE_WORD.length / 2);
+  const servicesPhoto = useMediaImage("ourServices", servicesImg, "A person working on a laptop at a white desk in a bright, minimal room");
+  const trainingPhoto = useMediaImage(
+    "trainingServices",
+    trainingImg,
+    "Empty boardroom with a long timber table, black office chairs and a blank presentation screen",
+  );
 
   useGSAP(() => {
     const mm = gsap.matchMedia();
@@ -276,7 +305,7 @@ export function ServicesTraining() {
           q("[data-rail-fill]"),
           { scaleY: 0 },
           // reaches the last step as it lights up (0.3 between steps)
-          { scaleY: 1, duration: (FRAGMENTS.serviceSteps.length - 1) * 0.3 + 0.2 },
+          { scaleY: 1, duration: (fragments.serviceSteps.length - 1) * 0.3 + 0.2 },
           2.15,
         );
       q("[data-step]").forEach((step, i) => {
@@ -361,7 +390,7 @@ export function ServicesTraining() {
         .fromTo(
           q("[data-trn-rail-fill]"),
           { scaleY: 0 },
-          { scaleY: 1, duration: (FRAGMENTS.trainingOfferings.length - 1) * 0.3 + 0.2 },
+          { scaleY: 1, duration: (fragments.trainingOfferings.length - 1) * 0.3 + 0.2 },
           6.55,
         );
       q("[data-trn-step]").forEach((step, i) => {
@@ -490,11 +519,10 @@ export function ServicesTraining() {
               >
                 <div data-svc-media className="absolute inset-0">
                   <Image
-                    src={servicesImg}
-                    alt="A person working on a laptop at a white desk in a bright, minimal room"
+                    {...servicesPhoto}
+                    alt={servicesPhoto.alt}
                     fill
                     sizes="100vw"
-                    placeholder="blur"
                     className="photo object-cover object-[50%_35%]"
                   />
                 </div>
@@ -548,10 +576,10 @@ export function ServicesTraining() {
               {/* SOFTWARE. / TRAINING. above and below the cut-out word */}
               {(
                 [
-                  ["top", TRIAD[0], "calc(50% - 0.92em)"],
-                  ["bottom", TRIAD[2], "calc(50% + 0.92em)"],
+                  ["top", TRIAD[0], "calc(50% - 0.92em)", 0],
+                  ["bottom", TRIAD[2], "calc(50% + 0.92em)", 2],
                 ] as const
-              ).map(([pos, word, top]) => (
+              ).map(([pos, word, top, idx]) => (
                 <p
                   key={pos}
                   data-tri={pos}
@@ -559,9 +587,11 @@ export function ServicesTraining() {
                   className="font-condensed absolute left-1/2 overflow-hidden leading-[0.9] whitespace-nowrap text-paper/25 uppercase"
                   style={{ fontSize: TRIAD_SIZE, top }}
                 >
-                  <span data-tri-word className="block pb-[0.04em]">
-                    {word}
-                  </span>
+                  <Block path={["home", "triad", idx]} as="span" attrs={{ "data-tri-word": "" }} className="block pb-[0.04em]">
+                    <span data-tri-word className="block pb-[0.04em]">
+                      {word}
+                    </span>
+                  </Block>
                 </p>
               ))}
 
@@ -571,6 +601,7 @@ export function ServicesTraining() {
                 className="invisible absolute inset-0 flex flex-col justify-center gap-8 px-5 pt-20 pb-8 md:px-10 lg:grid lg:grid-cols-12 lg:items-center lg:gap-10 lg:pt-24"
               >
                 <div className="lg:col-span-6">
+                  <Block path={["home", "ourServices", "title"]} as="h3" attrs={{ "data-svc-word": "" }} className="font-condensed text-[clamp(2.5rem,6vw,6.5rem)] leading-[0.9] text-paper uppercase">
                   <h3 className="font-condensed text-[clamp(2.5rem,6vw,6.5rem)] leading-[0.9] text-paper uppercase">
                     {ourServices.title.split(" ").map((w, i) => (
                       <Fragment key={w}>
@@ -583,17 +614,24 @@ export function ServicesTraining() {
                       </Fragment>
                     ))}
                   </h3>
+                  </Block>
                   <span
                     data-svc-rule
                     aria-hidden
                     className="mt-4 block h-[2px] w-20 origin-left bg-fern md:mt-6"
                   />
-                  <p
-                    data-lines
+                  <Block
+                    path={["home", "ourServices", "body"]}
+                    attrs={{ "data-lines": "" }}
                     className="mt-5 max-w-[54ch] text-[15px] leading-relaxed text-paper/85 md:mt-7 md:text-[clamp(1rem,1.2vw,1.2rem)]"
                   >
-                    {ourServices.body}
-                  </p>
+                    <p
+                      data-lines
+                      className="mt-5 max-w-[54ch] text-[15px] leading-relaxed text-paper/85 md:mt-7 md:text-[clamp(1rem,1.2vw,1.2rem)]"
+                    >
+                      {ourServices.body}
+                    </p>
+                  </Block>
                 </div>
 
                 <ol className="relative lg:col-span-5 lg:col-start-8">
@@ -607,7 +645,7 @@ export function ServicesTraining() {
                       className="absolute inset-0 origin-top bg-fern"
                     />
                   </span>
-                  {FRAGMENTS.serviceSteps.map((s) => (
+                  {fragments.serviceSteps.map((s, si) => (
                     <li
                       key={s}
                       data-step
@@ -622,9 +660,11 @@ export function ServicesTraining() {
                           className="absolute inset-[3px] rounded-full bg-fern"
                         />
                       </span>
-                      <span className="font-display block text-[clamp(1.2rem,2.2vw,2.25rem)] leading-tight text-paper">
-                        {s}
-                      </span>
+                      <Block path={["fragments", "serviceSteps", si]} as="span" className="font-display block text-[clamp(1.2rem,2.2vw,2.25rem)] leading-tight text-paper">
+                        <span className="font-display block text-[clamp(1.2rem,2.2vw,2.25rem)] leading-tight text-paper">
+                          {s}
+                        </span>
+                      </Block>
                     </li>
                   ))}
                 </ol>
@@ -651,9 +691,11 @@ export function ServicesTraining() {
                 <div className="font-condensed leading-[0.88] uppercase" style={{ fontSize: TRIAD_SIZE }}>
                   {TRIAD.map((w, i) => (
                     <p key={w} className="overflow-hidden pb-[0.04em]">
-                      <span data-tri2-word={i === 2 ? "lit" : "dim"} className="inline-block">
-                        {w}
-                      </span>
+                      <Block path={["home", "triad", i]} as="span" attrs={{ "data-tri2-word": i === 2 ? "lit" : "dim" }} className="inline-block">
+                        <span data-tri2-word={i === 2 ? "lit" : "dim"} className="inline-block">
+                          {w}
+                        </span>
+                      </Block>
                     </p>
                   ))}
                 </div>
@@ -667,11 +709,10 @@ export function ServicesTraining() {
             >
               <div data-trn-media className="absolute inset-0">
                 <Image
-                  src={trainingImg}
-                  alt="Empty boardroom with a long timber table, black office chairs and a blank presentation screen"
+                  {...trainingPhoto}
+                  alt={trainingPhoto.alt}
                   fill
                   sizes="100vw"
-                  placeholder="blur"
                   className="photo object-cover"
                 />
               </div>
@@ -694,6 +735,7 @@ export function ServicesTraining() {
 
               <div className="absolute inset-0 flex flex-col justify-center gap-6 px-5 pt-20 pb-8 md:px-10 lg:grid lg:grid-cols-12 lg:items-center lg:gap-10 lg:pt-24">
                 <div className="lg:col-span-6">
+                  <Block path={["home", "trainingServices", "title"]} as="h3" attrs={{ "data-trn-word": "" }} className="font-condensed text-[clamp(2.5rem,6vw,6.5rem)] leading-[0.9] text-paper uppercase">
                   <h3 className="font-condensed text-[clamp(2.5rem,6vw,6.5rem)] leading-[0.9] text-paper uppercase">
                     {trainingServices.title.split(" ").map((w, i) => (
                       <Fragment key={w}>
@@ -706,17 +748,24 @@ export function ServicesTraining() {
                       </Fragment>
                     ))}
                   </h3>
+                  </Block>
                   <span
                     data-trn-rule
                     aria-hidden
                     className="mt-4 block h-[2px] w-20 origin-left bg-fern md:mt-6"
                   />
-                  <p
-                    data-lines
+                  <Block
+                    path={["home", "trainingServices", "body"]}
+                    attrs={{ "data-lines": "" }}
                     className="mt-5 max-w-[56ch] text-[14px] leading-relaxed text-paper/85 md:mt-7 md:text-[clamp(1rem,1.15vw,1.15rem)]"
                   >
-                    {trainingServices.body}
-                  </p>
+                    <p
+                      data-lines
+                      className="mt-5 max-w-[56ch] text-[14px] leading-relaxed text-paper/85 md:mt-7 md:text-[clamp(1rem,1.15vw,1.15rem)]"
+                    >
+                      {trainingServices.body}
+                    </p>
+                  </Block>
                 </div>
 
                 <ul className="relative lg:col-span-5 lg:col-start-8">
@@ -724,7 +773,7 @@ export function ServicesTraining() {
                   <span aria-hidden className="absolute top-2 bottom-2 left-[7px] w-px bg-paper/15">
                     <span data-trn-rail-fill className="absolute inset-0 origin-top bg-fern" />
                   </span>
-                  {FRAGMENTS.trainingOfferings.map((o) => (
+                  {fragments.trainingOfferings.map((o, oi) => (
                     <li key={o} data-trn-step className="relative py-2 pl-10 md:py-[min(1.1rem,2svh)]">
                       <span
                         aria-hidden
@@ -732,9 +781,11 @@ export function ServicesTraining() {
                       >
                         <span data-node className="absolute inset-[3px] rounded-full bg-fern" />
                       </span>
-                      <span className="font-display block text-[clamp(1.2rem,2.2vw,2.25rem)] leading-tight text-paper">
-                        {o}
-                      </span>
+                      <Block path={["fragments", "trainingOfferings", oi]} as="span" className="font-display block text-[clamp(1.2rem,2.2vw,2.25rem)] leading-tight text-paper">
+                        <span className="font-display block text-[clamp(1.2rem,2.2vw,2.25rem)] leading-tight text-paper">
+                          {o}
+                        </span>
+                      </Block>
                     </li>
                   ))}
                 </ul>

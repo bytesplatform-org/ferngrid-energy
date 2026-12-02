@@ -2,23 +2,24 @@
 import { useActionState, useState, useSyncExternalStore } from "react";
 import { ArrowRight, Eye, EyeOff, Inbox, Loader2, PenLine, Settings, ShieldCheck, type LucideIcon } from "lucide-react";
 import { signIn, type SignInState } from "@/lib/admin/actions";
+import { LOGIN_ERRORS } from "@/lib/admin/session";
 import { Button } from "@/components/admin/ui/button";
 import { Input } from "@/components/admin/ui/input";
 import { Label } from "@/components/admin/ui/label";
 import { Logo } from "@/components/admin/shell/logo";
 
 const STEPS: { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: PenLine, title: "Edit every page", body: "Headlines, paragraphs, packages and FAQ answers, without touching code." },
+  { icon: PenLine, title: "Publish articles", body: "The BAL-007-1 guides and articles, with SEO checks as you write." },
   { icon: Inbox, title: "Answer enquiries", body: "Every contact-form enquiry in one inbox, with what each visitor is interested in." },
-  { icon: Settings, title: "Keep details current", body: "Email, phone, menu and footer, updated across the whole site at once." },
+  { icon: Settings, title: "Keep the FAQ current", body: "Questions and answers, live on the website without a redeploy." },
 ];
 
 const noop = () => () => {};
-/** `?next=` from the URL (where to go after signing in), read without suspending the page. */
-function useNext() {
+/** A `?name=` value from the URL, read without suspending the page. */
+function useParam(name: string) {
   return useSyncExternalStore(
     noop,
-    () => new URLSearchParams(window.location.search).get("next") ?? "",
+    () => new URLSearchParams(window.location.search).get(name) ?? "",
     () => "",
   );
 }
@@ -26,7 +27,9 @@ function useNext() {
 export function LoginView() {
   const [state, action, pending] = useActionState<SignInState, FormData>(signIn, null);
   const [show, setShow] = useState(false);
-  const next = useNext();
+  const next = useParam("next");
+  const urlError = useParam("error");
+  const error = state?.error ?? (urlError in LOGIN_ERRORS ? LOGIN_ERRORS[urlError as keyof typeof LOGIN_ERRORS] : null);
 
   return (
     <div className="flex min-h-screen bg-frame p-3">
@@ -37,8 +40,8 @@ export function LoginView() {
             Run <span className="text-brand">ferngrid-energy.com</span> from one place.
           </h1>
           <p className="mt-4 text-[15px] leading-relaxed text-sidebar-foreground">
-            The admin panel for FernGrid Energy&apos;s website: the copy on every page, the images, and the enquiries that come in through the contact
-            form.
+            The admin panel for FernGrid Energy&apos;s website: articles, the FAQ, images, and the enquiries that come in through the
+            contact form.
           </p>
           <ul className="mt-9 space-y-2.5">
             {STEPS.map((s) => (
@@ -69,11 +72,12 @@ export function LoginView() {
           <form action={action} className="mt-8 space-y-4">
             <input type="hidden" name="next" value={next} />
             <div className="space-y-1.5">
-              <Label htmlFor="username">Username</Label>
+              <Label htmlFor="email">Email</Label>
               <Input
-                id="username"
-                name="username"
-                defaultValue={state?.username}
+                id="email"
+                name="email"
+                type="email"
+                defaultValue={state?.email}
                 autoComplete="username"
                 autoCapitalize="none"
                 spellCheck={false}
@@ -92,8 +96,8 @@ export function LoginView() {
                   autoComplete="current-password"
                   required
                   className="h-11 bg-zinc-50 px-3.5 pr-11"
-                  aria-invalid={!!state?.error}
-                  aria-describedby={state?.error ? "login-error" : undefined}
+                  aria-invalid={!!error}
+                  aria-describedby={error ? "login-error" : undefined}
                 />
                 <button
                   type="button"
@@ -105,9 +109,9 @@ export function LoginView() {
                 </button>
               </div>
             </div>
-            {state?.error && (
+            {error && (
               <p id="login-error" role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-[13px] text-red-700">
-                {state.error}
+                {error}
               </p>
             )}
             <Button type="submit" className="h-11 w-full" disabled={pending}>

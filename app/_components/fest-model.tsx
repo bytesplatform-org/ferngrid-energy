@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FEST_MODEL, type FestNode, type FestNodeId } from "@/lib/content";
+import type { FestNode, FestNodeId } from "@/lib/content";
+import { Block } from "./content/block";
+import { useContent } from "./content/content-provider";
 import { gsap, useGSAP, MQ } from "./motion/gsap";
 import { cx } from "./ui/primitives";
 
@@ -17,7 +19,15 @@ const PLACEMENT: Record<FestNodeId, string> = {
 };
 
 /** Order in the stacked (mobile) list. */
-const MOBILE_ORDER: FestNodeId[] = ["areas", "topology", "generators", "shape", "gas", "oilcoal", "dual"];
+const MOBILE_ORDER: FestNodeId[] = [
+  "areas",
+  "topology",
+  "generators",
+  "shape",
+  "gas",
+  "oilcoal",
+  "dual",
+];
 
 type Edge = { id: string; from: FestNodeId; to: FestNodeId; d: string };
 
@@ -31,12 +41,16 @@ const CONNECTIONS: Record<FestNodeId, FestNodeId[]> = {
   dual: ["generators", "gas", "oilcoal"],
 };
 
-const byId = Object.fromEntries(FEST_MODEL.map((n) => [n.id, n])) as Record<FestNodeId, FestNode>;
-
 function Tick() {
   return (
     <svg viewBox="0 0 12 12" aria-hidden className="size-3 shrink-0 text-fern">
-      <path d="M2 6.4 4.8 9 10 3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" />
+      <path
+        d="M2 6.4 4.8 9 10 3"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="square"
+      />
     </svg>
   );
 }
@@ -49,6 +63,12 @@ function Tick() {
  * from the `--fest-draw` CSS variable, 0–1, set on this component's root).
  */
 export function FestModel({ scrub = false }: { scrub?: boolean } = {}) {
+  const FEST_MODEL = useContent().festModel as readonly FestNode[];
+  const byId = Object.fromEntries(FEST_MODEL.map((n) => [n.id, n])) as Record<
+    FestNodeId,
+    FestNode
+  >;
+  const indexOf = (id: FestNodeId) => FEST_MODEL.findIndex((n) => n.id === id);
   const rootRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -69,7 +89,11 @@ export function FestModel({ scrub = false }: { scrub?: boolean } = {}) {
       if (!el) return null;
       let x = 0;
       let y = 0;
-      for (let n: HTMLElement | null = el; n && n !== root; n = n.offsetParent as HTMLElement | null) {
+      for (
+        let n: HTMLElement | null = el;
+        n && n !== root;
+        n = n.offsetParent as HTMLElement | null
+      ) {
         x += n.offsetLeft;
         y += n.offsetTop;
       }
@@ -78,23 +102,42 @@ export function FestModel({ scrub = false }: { scrub?: boolean } = {}) {
       return { l: x, r: x + w, t: y, b: y + h, cy: y + h / 2 };
     };
     const head = (id: FestNodeId) => rect(`[data-node="${id}"] [data-head]`);
-    const item = (id: FestNodeId, idx: number) => rect(`[data-node="${id}"] [data-item="${idx}"]`);
+    const item = (id: FestNodeId, idx: number) =>
+      rect(`[data-node="${id}"] [data-item="${idx}"]`);
 
     const areasH = head("areas");
     const topoH = head("topology");
     const areasGen = item("areas", 4);
     const genH = head("generators");
     const genFuel = item("generators", 0);
-    const targets = (["shape", "gas", "oilcoal", "dual"] as const).map((id) => ({ id, h: head(id) }));
+    const targets = (["shape", "gas", "oilcoal", "dual"] as const).map(
+      (id) => ({ id, h: head(id) }),
+    );
     const dualGas = item("dual", 1);
     const dualOil = item("dual", 2);
     const gasH = head("gas");
     const oilH = head("oilcoal");
-    if (!areasH || !topoH || !areasGen || !genH || !genFuel || !dualGas || !dualOil || !gasH || !oilH) return;
+    if (
+      !areasH ||
+      !topoH ||
+      !areasGen ||
+      !genH ||
+      !genFuel ||
+      !dualGas ||
+      !dualOil ||
+      !gasH ||
+      !oilH
+    )
+      return;
 
     const next: Edge[] = [];
     // Areas → Topology
-    next.push({ id: "a-t", from: "areas", to: "topology", d: `M ${areasH.r} ${areasH.cy} H ${topoH.l - 2}` });
+    next.push({
+      id: "a-t",
+      from: "areas",
+      to: "topology",
+      d: `M ${areasH.r} ${areasH.cy} H ${topoH.l - 2}`,
+    });
     // Areas (Generators row) → Generators
     const railX = areasGen.l - 22;
     next.push({
@@ -147,11 +190,35 @@ export function FestModel({ scrub = false }: { scrub?: boolean } = {}) {
       if (!edges.length || scrub) return;
       const mm = gsap.matchMedia();
       mm.add(MQ.motion, () => {
-        const tl = gsap.timeline({ scrollTrigger: { trigger: rootRef.current, start: "top 75%", once: true } });
-        tl.from("[data-node]", { y: 24, autoAlpha: 0, duration: 0.9, ease: "expo.out", stagger: 0.07, clearProps: "all" }, 0).fromTo(
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: rootRef.current,
+            start: "top 75%",
+            once: true,
+          },
+        });
+        tl.from(
+          "[data-node]",
+          {
+            y: 24,
+            autoAlpha: 0,
+            duration: 0.9,
+            ease: "expo.out",
+            stagger: 0.07,
+            clearProps: "all",
+          },
+          0,
+        ).fromTo(
           "[data-edge]",
           { strokeDashoffset: 1, opacity: 0 },
-          { strokeDashoffset: 0, opacity: 1, duration: 1.1, ease: "power2.inOut", stagger: 0.08, clearProps: "opacity" },
+          {
+            strokeDashoffset: 0,
+            opacity: 1,
+            duration: 1.1,
+            ease: "power2.inOut",
+            stagger: 0.08,
+            clearProps: "opacity",
+          },
           0.35,
         );
       });
@@ -159,12 +226,17 @@ export function FestModel({ scrub = false }: { scrub?: boolean } = {}) {
     { scope: rootRef, dependencies: [edges.length > 0, scrub] },
   );
 
-  const related = hover ? new Set<FestNodeId>([hover, ...CONNECTIONS[hover]]) : null;
+  const related = hover
+    ? new Set<FestNodeId>([hover, ...CONNECTIONS[hover]])
+    : null;
 
   return (
     <div ref={rootRef} data-fest-model className="relative">
       {/* Mobile rail */}
-      <span aria-hidden className="absolute top-2 bottom-2 left-[5px] w-px bg-carbon/25 lg:hidden" />
+      <span
+        aria-hidden
+        className="absolute top-2 bottom-2 left-[5px] w-px bg-carbon/25 lg:hidden"
+      />
 
       <ol
         className={cx(
@@ -174,6 +246,8 @@ export function FestModel({ scrub = false }: { scrub?: boolean } = {}) {
       >
         {MOBILE_ORDER.map((id) => {
           const node = byId[id];
+          if (!node) return null;
+          const n = indexOf(id);
           const dim = related && !related.has(id);
           return (
             <li
@@ -191,7 +265,10 @@ export function FestModel({ scrub = false }: { scrub?: boolean } = {}) {
               onFocus={() => setHover(id)}
               onBlur={() => setHover(null)}
             >
-              <span aria-hidden className="absolute top-[18px] -left-[26px] size-[9px] rounded-full border border-carbon bg-paper lg:hidden" />
+              <span
+                aria-hidden
+                className="absolute top-[18px] -left-[26px] size-[9px] rounded-full border border-carbon bg-paper lg:hidden"
+              />
               <div
                 tabIndex={0}
                 role="group"
@@ -199,7 +276,9 @@ export function FestModel({ scrub = false }: { scrub?: boolean } = {}) {
                 aria-describedby={`fest-links-${id}`}
                 className={cx(
                   "overflow-hidden rounded-[10px] border bg-paper transition-[border-color,box-shadow] duration-300 outline-offset-4",
-                  hover === id ? "border-fern-deep shadow-[0_18px_40px_-24px_rgb(18_22_10/0.6)]" : "border-carbon/20",
+                  hover === id
+                    ? "border-fern-deep shadow-[0_18px_40px_-24px_rgb(18_22_10/0.6)]"
+                    : "border-carbon/20",
                 )}
               >
                 <h3
@@ -208,19 +287,25 @@ export function FestModel({ scrub = false }: { scrub?: boolean } = {}) {
                   className={cx(
                     "text-label-md flex items-center justify-between gap-4 border-b px-4 py-3 transition-colors duration-300",
                     // sage at rest, dark green on hover/focus (client request)
-                    hover === id ? "border-fern-deep bg-fern-deep text-paper" : "border-fern bg-fern text-carbon",
+                    hover === id
+                      ? "border-fern-deep bg-fern-deep text-paper"
+                      : "border-fern bg-fern text-carbon",
                   )}
                 >
-                  <span>{node.title}</span>
+                  <Block path={["festModel", n, "title"]} as="span">
+                    <span>{node.title}</span>
+                  </Block>
                 </h3>
                 <ul>
                   {node.items.map((it, k) => (
                     <li
-                      key={it}
+                      key={k}
                       data-item={k}
                       className="flex items-center justify-between gap-4 border-b border-carbon/10 px-4 py-2.5 text-sm text-carbon last:border-b-0"
                     >
-                      <span>{it}</span>
+                      <Block path={["festModel", n, "items", k]} as="span">
+                        <span>{it}</span>
+                      </Block>
                       <Tick />
                     </li>
                   ))}
@@ -232,21 +317,44 @@ export function FestModel({ scrub = false }: { scrub?: boolean } = {}) {
                 aria-hidden
                 className={cx(
                   "surface-dark pointer-events-none absolute top-0 z-30 hidden w-64 rounded-[10px] bg-carbon p-4 text-paper shadow-[0_24px_60px_-20px_rgb(0_0_0/0.6)] transition-[opacity,transform] duration-300 lg:block",
-                  id === "areas" || id === "generators" ? "left-[calc(100%+16px)]" : "right-[calc(100%+16px)]",
-                  hover === id ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
+                  id === "areas" || id === "generators"
+                    ? "left-[calc(100%+16px)]"
+                    : "right-[calc(100%+16px)]",
+                  hover === id
+                    ? "translate-y-0 opacity-100"
+                    : "translate-y-2 opacity-0",
                 )}
               >
-                <p className="font-display text-3xl leading-none">{node.title}</p>
+                <Block
+                  path={["festModel", n, "title"]}
+                  className="font-display text-3xl leading-none"
+                >
+                  <p className="font-display text-3xl leading-none">
+                    {node.title}
+                  </p>
+                </Block>
                 <ul className="mt-3 space-y-1.5 border-t border-paper/15 pt-3 text-sm text-paper/80">
-                  {node.items.map((it) => (
-                    <li key={it} className="flex items-center gap-2">
-                      <span aria-hidden className="size-1 rounded-full bg-fern" />
-                      {it}
+                  {node.items.map((it, k) => (
+                    <li key={k} className="flex items-center gap-2">
+                      <span
+                        aria-hidden
+                        className="size-1 rounded-full bg-fern"
+                      />
+                      <Block path={["festModel", n, "items", k]} as="span">
+                        {it}
+                      </Block>
                     </li>
                   ))}
                 </ul>
-                <p id={`fest-links-${id}`} className="text-label mt-3 text-paper/50">
-                  Links → {CONNECTIONS[id].map((c) => byId[c].title).join(" · ")}
+                <p
+                  id={`fest-links-${id}`}
+                  className="text-label mt-3 text-paper/50"
+                >
+                  Links →{" "}
+                  {CONNECTIONS[id]
+                    .map((c) => byId[c]?.title)
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
               </div>
             </li>
@@ -264,7 +372,15 @@ export function FestModel({ scrub = false }: { scrub?: boolean } = {}) {
           className="pointer-events-none absolute inset-0 hidden overflow-visible lg:block"
         >
           <defs>
-            <marker id="fest-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <marker
+              id="fest-arrow"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto-start-reverse"
+            >
               <path d="M0 0 10 5 0 10z" fill="currentColor" />
             </marker>
           </defs>
@@ -277,7 +393,11 @@ export function FestModel({ scrub = false }: { scrub?: boolean } = {}) {
                 d={e.d}
                 pathLength={1}
                 strokeDasharray="1 1"
-                style={scrub ? { strokeDashoffset: "calc(1 - var(--fest-draw, 1))" } : undefined}
+                style={
+                  scrub
+                    ? { strokeDashoffset: "calc(1 - var(--fest-draw, 1))" }
+                    : undefined
+                }
                 fill="none"
                 stroke="currentColor"
                 strokeWidth={on ? 1.75 : 1}

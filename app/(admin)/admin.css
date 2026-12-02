@@ -171,3 +171,13 @@
 .recharts-wrapper *:focus {
   outline: none;
 }
+
+/* Rich text in the page-copy format panel and field previews (components/admin/editor). */
+.fg-rich p { margin: 0 0 0.5em; }
+.fg-rich p:last-child { margin-bottom: 0; }
+.fg-rich ul { list-style: disc; padding-left: 1.4em; margin: 0 0 0.5em; }
+.fg-rich ol { list-style: decimal; padding-left: 1.4em; margin: 0 0 0.5em; }
+.fg-rich li > p { margin: 0; }
+.fg-rich a { color: #4a6438; text-decoration: underline; text-underline-offset: 2px; }
+.fg-rich mark { border-radius: 2px; padding: 0 1px; color: inherit; }
+.fg-rich strong, .fg-rich b { font-weight: 600; }

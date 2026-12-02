@@ -3,12 +3,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, Lock } from "lucide-react";
 import { areaLocked } from "@/lib/admin/plans";
-import { unreadCount, useAdmin } from "@/lib/admin/store";
+import { useAdmin } from "@/lib/admin/store";
 import { cn, daysUntil } from "@/lib/admin/utils";
 import { LogoBadge } from "./logo";
 import { BRAND, NAV_GROUPS } from "./nav";
 import { PlanCard, usePlan } from "./plan";
 import { ProfileMenu } from "./profile-menu";
+import { useAdminSession } from "./session-context";
 
 export function isNavActive(pathname: string, href: string) {
   if (href === "/admin") return pathname === "/admin";
@@ -27,8 +28,9 @@ export function Sidebar({
   const pathname = usePathname();
   const data = useAdmin();
   const plan = usePlan();
+  const session = useAdminSession();
   const badges = {
-    unread: unreadCount(data),
+    unread: session?.newCount ?? 0,
     tasks: data.sales.tasks.filter((t) => !t.done && daysUntil(t.due) <= 0).length,
   };
   return (
@@ -103,9 +105,17 @@ export function Sidebar({
                           {partial && "Partial"}
                         </span>
                       )}
+                      {!collapsed && item.demo && !locked && (
+                        <span
+                          title="Demo: changes are kept in this browser only and don't change the live website yet."
+                          className="rounded border border-sidebar-border px-1 text-[10px] uppercase tracking-wide text-sidebar-muted"
+                        >
+                          Demo
+                        </span>
+                      )}
                       {badge > 0 &&
                         (collapsed ? (
-                          <span className="absolute right-2 top-1.5 size-2 rounded-full bg-brand" aria-label={`${badge} unread`} />
+                          <span className="absolute right-2 top-1.5 size-2 rounded-full bg-brand" aria-label={`${badge} new`} />
                         ) : (
                           <span className="rounded-full bg-brand/15 px-1.5 text-[11px] font-medium text-brand tabular">{badge}</span>
                         ))}

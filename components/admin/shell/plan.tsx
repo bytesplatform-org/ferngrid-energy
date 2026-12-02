@@ -1,18 +1,22 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { useAdminSession, useSiteState } from "./session-context";
 import { Crown, Lock, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { LIMITS, PLAN_COOKIE, PLAN_INFO, UPGRADE_NOTE, isPlan, type Plan } from "@/lib/admin/plans";
-import { imagesThisWeek, pagesToday, useAdmin } from "@/lib/admin/store";
 import { cn } from "@/lib/admin/utils";
 import { Button } from "@/components/admin/ui/button";
 import { Card } from "@/components/admin/ui/card";
 
 const noop = () => () => {};
 
-/** The signed-in account's plan (proxy.ts keeps the cookie in step with the signed session). */
+/**
+ * The signed-in admin's plan: from the server session inside the admin shell,
+ * else the readable cookie proxy.ts keeps in step with the admins table.
+ */
 export function usePlan(): Plan {
-  return useSyncExternalStore(
+  const session = useAdminSession();
+  const fromCookie = useSyncExternalStore<Plan>(
     noop,
     () => {
       const v = document.cookie.match(new RegExp(`(?:^|; )${PLAN_COOKIE}=([^;]*)`))?.[1];
@@ -20,6 +24,7 @@ export function usePlan(): Plan {
     },
     () => "platinum",
   );
+  return session?.plan ?? fromCookie;
 }
 
 export function requestUpgrade() {
@@ -83,7 +88,7 @@ function Meter({ label, used, max, note }: { label: string; used: number; max: n
 /** Sidebar card: the plan, and on Gold what's left of today's / this week's allowance. */
 export function PlanCard({ compact = false }: { compact?: boolean }) {
   const plan = usePlan();
-  const data = useAdmin();
+  const site = useSiteState();
   const info = PLAN_INFO[plan];
   if (compact) {
     return (
@@ -103,8 +108,8 @@ export function PlanCard({ compact = false }: { compact?: boolean }) {
       </div>
       {plan === "gold" && (
         <>
-          <Meter label="Pages edited today" used={pagesToday(data).length} max={LIMITS.gold.pagesPerDay} note="Resets at midnight" />
-          <Meter label="Image changes this week" used={imagesThisWeek(data)} max={LIMITS.gold.imagesPerWeek} note="Resets every Monday" />
+          <Meter label="Pages edited today" used={site.usage.pagesToday.length} max={LIMITS.gold.pagesPerDay} note="Resets at midnight" />
+          <Meter label="Image changes this week" used={site.usage.imagesThisWeek} max={LIMITS.gold.imagesPerWeek} note="Resets every Monday" />
           <UpgradeButton size="sm" className="w-full" />
         </>
       )}

@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import { Fragment, useRef, useState } from "react";
-import { NERC, NERC_FRAGMENTS } from "@/lib/content";
+import { Block } from "../content/block";
+import { useContent } from "../content/content-provider";
+import { useMediaImage } from "../content/media";
 import { ArcSurface } from "../motion/arc-surface";
 import { gsap, ScrollTrigger, SplitText, useGSAP, MQ } from "../motion/gsap";
 import { PillLink, cx, markWords } from "../ui/primitives";
@@ -14,12 +16,7 @@ const PIN_VH = 5.2;
 const APPROACH_VH = 0.8;
 /** Extra pinned distance after the story: the closing section slides over it. */
 const COVER_VH = 1;
-const { heading, body, button } = NERC.festAndEra;
-/** The heading as words, NERC.festAndEra.highlights in fern. */
-const HEADING = markWords(heading, NERC.festAndEra.highlights);
-const SENTENCES = body.split(/(?<=\.) /);
-const FACTORS = NERC_FRAGMENTS.festFactors;
-const ANGLES = FACTORS.map((_, i) => (360 / FACTORS.length) * i);
+const FE = ["nerc", "festAndEra"] as const;
 /** Hourly dispatch bars (illustrative heights, no values). */
 const DISPATCH = Array.from(
   { length: 24 },
@@ -29,6 +26,7 @@ const DISPATCH = Array.from(
 
 const PHOTOS = [
   {
+    key: "nercSolar" as const,
     src: solarImg,
     alt: "Rows of solar panels in deep snow with a wind turbine behind",
     speed: 0.12,
@@ -38,6 +36,7 @@ const PHOTOS = [
   // In greyscale the falls' mist blows out to white, so frame the edge of the
   // falls and the water, with a touch more contrast so the mist reads as mist.
   {
+    key: "nercFalls" as const,
     src: fallsImg,
     alt: "Niagara Falls in winter, mist rising over the falls",
     speed: -0.12,
@@ -47,20 +46,35 @@ const PHOTOS = [
 ];
 
 function StaticLayout() {
+  const { heading, body, button } = useContent().nerc.festAndEra;
   return (
     <div className="mx-auto max-w-[1100px] px-5 pb-28 md:px-10">
-      <h2
-        id="festera-title"
+      <Block
+        path={[...FE, "heading"]}
+        as="h2"
+        attrs={{ id: "festera-title" }}
         className="font-condensed text-[clamp(2rem,4.4vw,4.4rem)] leading-[0.95] uppercase"
       >
-        {heading}
-      </h2>
-      <p className="mt-8 text-base leading-relaxed text-muted md:text-lg">
-        {body}
-      </p>
+        <h2
+          id="festera-title"
+          className="font-condensed text-[clamp(2rem,4.4vw,4.4rem)] leading-[0.95] uppercase"
+        >
+          {heading}
+        </h2>
+      </Block>
+      <Block
+        path={[...FE, "body"]}
+        className="mt-8 text-base leading-relaxed text-muted md:text-lg"
+      >
+        <p className="mt-8 text-base leading-relaxed text-muted md:text-lg">
+          {body}
+        </p>
+      </Block>
       {button.visible && (
         <PillLink href={button.href} tone="carbon" size="lg" className="mt-8">
-          {button.label}
+          <Block path={[...FE, "button", "label"]} as="span">
+            {button.label}
+          </Block>
         </PillLink>
       )}
     </div>
@@ -78,6 +92,17 @@ function StaticLayout() {
  *   (which rises in as the scene locks in).
  */
 export function FestEraStory() {
+  const { nerc: NERC, nercFragments: NERC_FRAGMENTS } = useContent();
+  const { heading, body, button } = NERC.festAndEra;
+  /** The heading as words, NERC.festAndEra.highlights in fern. */
+  const HEADING = markWords(heading, NERC.festAndEra.highlights);
+  const SENTENCES = body.split(/(?<=\.) /);
+  const FACTORS = NERC_FRAGMENTS.festFactors;
+  const ANGLES = FACTORS.map((_, i) => (360 / FACTORS.length) * i);
+  const photoImgs = [
+    useMediaImage(PHOTOS[0].key, PHOTOS[0].src, PHOTOS[0].alt),
+    useMediaImage(PHOTOS[1].key, PHOTOS[1].src, PHOTOS[1].alt),
+  ];
   const ref = useRef<HTMLElement>(null);
   const [story, setStory] = useState(false);
 
@@ -272,19 +297,18 @@ export function FestEraStory() {
 
       {/* Two photos, between the sections (as on the live page) */}
       <div className="mx-auto grid max-w-[1600px] gap-4 px-5 pb-14 md:grid-cols-2 md:gap-6 md:px-10 md:pb-20">
-        {PHOTOS.map((p) => (
+        {PHOTOS.map((p, i) => (
           <div
-            key={p.alt}
+            key={p.key}
             data-photo
             className="relative aspect-[4/3] overflow-hidden rounded-[20px] md:aspect-[5/4]"
           >
             <div data-photo-img className="absolute -inset-y-[14%] inset-x-0">
               <Image
-                src={p.src}
-                alt={p.alt}
+                {...photoImgs[i]}
+                alt={photoImgs[i].alt}
                 fill
                 sizes="(min-width: 768px) 50vw, 100vw"
-                placeholder="blur"
                 className="photo object-cover"
                 style={{ objectPosition: p.position, filter: p.filter }}
               />
@@ -304,6 +328,12 @@ export function FestEraStory() {
           >
             {/* Copy (left) */}
             <div className="flex shrink-0 flex-col justify-center lg:col-span-5">
+              <Block
+                path={[...FE, "heading"]}
+                as="h2"
+                attrs={{ id: "festera-title" }}
+                className="font-condensed text-[clamp(1.9rem,3.8vw,4.2rem)] leading-[0.92] uppercase"
+              >
               <h2
                 id="festera-title"
                 className="font-condensed text-[clamp(1.9rem,3.8vw,4.2rem)] leading-[0.92] uppercase"
@@ -325,11 +355,17 @@ export function FestEraStory() {
                   </Fragment>
                 ))}
               </h2>
+              </Block>
               <span
                 data-head-rule
                 aria-hidden
                 className="mt-4 block h-[2px] w-20 origin-left bg-fern md:mt-6"
               />
+              <Block
+                path={[...FE, "body"]}
+                attrs={{ "data-para": "" }}
+                className="mt-4 text-[13px] leading-[1.55] text-carbon/80 md:mt-7 md:text-[clamp(0.95rem,1.15vw,1.15rem)] md:leading-relaxed"
+              >
               <p
                 data-para
                 className="mt-4 text-[13px] leading-[1.55] text-carbon/80 md:mt-7 md:text-[clamp(0.95rem,1.15vw,1.15rem)] md:leading-relaxed"
@@ -341,10 +377,13 @@ export function FestEraStory() {
                   </Fragment>
                 ))}
               </p>
+              </Block>
               <div data-cta className="mt-8 hidden lg:block">
                 {button.visible && (
                   <PillLink href={button.href} tone="carbon" size="lg" icon="right">
-                    {button.label}
+                    <Block path={[...FE, "button", "label"]} as="span">
+                      {button.label}
+                    </Block>
                   </PillLink>
                 )}
               </div>
@@ -358,7 +397,9 @@ export function FestEraStory() {
             <div data-cta className="absolute top-6 left-0 z-10 lg:hidden">
               {button.visible && (
                 <PillLink href={button.href} tone="carbon" size="md" icon="right">
-                  {button.label}
+                  <Block path={[...FE, "button", "label"]} as="span">
+                    {button.label}
+                  </Block>
                 </PillLink>
               )}
             </div>
@@ -381,12 +422,19 @@ export function FestEraStory() {
                         data-arm-holder
                         className="absolute top-[8%] left-1/2 -translate-x-1/2 -translate-y-1/2"
                       >
-                        <span
-                          data-chip
+                        <Block
+                          path={["nercFragments", "festFactors", i]}
+                          as="span"
+                          attrs={{ "data-chip": "" }}
                           className="font-display block w-max max-w-[5.5rem] rounded-[10px] border border-carbon/15 bg-white px-2 py-1 text-center text-[0.62rem] leading-tight text-balance text-carbon shadow-[0_12px_30px_-16px_rgb(18_22_10/0.5)] md:max-w-[13rem] md:rounded-[14px] md:px-3.5 md:py-2 md:text-[clamp(0.78rem,1vw,0.95rem)]"
                         >
-                          {f}
-                        </span>
+                          <span
+                            data-chip
+                            className="font-display block w-max max-w-[5.5rem] rounded-[10px] border border-carbon/15 bg-white px-2 py-1 text-center text-[0.62rem] leading-tight text-balance text-carbon shadow-[0_12px_30px_-16px_rgb(18_22_10/0.5)] md:max-w-[13rem] md:rounded-[14px] md:px-3.5 md:py-2 md:text-[clamp(0.78rem,1vw,0.95rem)]"
+                          >
+                            {f}
+                          </span>
+                        </Block>
                       </div>
                     </div>
                   ))}
@@ -402,20 +450,32 @@ export function FestEraStory() {
                     sizes="80px"
                     className="h-auto w-[55%] invert"
                   />
-                  <span className="font-condensed mt-1 text-[clamp(0.9rem,1.6vw,1.5rem)] leading-none tracking-[0.12em]">
-                    {NERC.festAndEra.coreLabel}
-                  </span>
+                  <Block
+                    path={[...FE, "coreLabel"]}
+                    as="span"
+                    className="font-condensed mt-1 text-[clamp(0.9rem,1.6vw,1.5rem)] leading-none tracking-[0.12em]"
+                  >
+                    <span className="font-condensed mt-1 text-[clamp(0.9rem,1.6vw,1.5rem)] leading-none tracking-[0.12em]">
+                      {NERC.festAndEra.coreLabel}
+                    </span>
+                  </Block>
                 </div>
               </div>
 
               {/* Outputs: hourly dispatches, then the forecast */}
               <div className="absolute inset-x-0 bottom-[4%]">
-                <p
-                  data-out="0"
+                <Block
+                  path={["nercFragments", "dispatches"]}
+                  attrs={{ "data-out": "0" }}
                   className="text-label mb-3 text-center whitespace-nowrap text-muted max-lg:mb-1.5 max-lg:flex max-lg:justify-end max-lg:text-[8px] md:max-lg:justify-center"
                 >
-                  {NERC_FRAGMENTS.dispatches}
-                </p>
+                  <p
+                    data-out="0"
+                    className="text-label mb-3 text-center whitespace-nowrap text-muted max-lg:mb-1.5 max-lg:flex max-lg:justify-end max-lg:text-[8px] md:max-lg:justify-center"
+                  >
+                    {NERC_FRAGMENTS.dispatches}
+                  </p>
+                </Block>
                 <div className="relative flex h-[clamp(3.5rem,11svh,8rem)] items-end gap-[1.2%] overflow-hidden">
                   {DISPATCH.map((h, i) => (
                     <span
@@ -431,12 +491,18 @@ export function FestEraStory() {
                     className="absolute top-0 bottom-0 left-0 w-[3px] -translate-x-full bg-carbon/70"
                   />
                 </div>
-                <p
-                  data-out="1"
+                <Block
+                  path={["nercFragments", "emergencies"]}
+                  attrs={{ "data-out": "1" }}
                   className="font-display mt-4 flex items-center justify-center gap-2 text-center text-[clamp(1rem,1.6vw,1.5rem)]"
                 >
-                  {NERC_FRAGMENTS.emergencies}
-                </p>
+                  <p
+                    data-out="1"
+                    className="font-display mt-4 flex items-center justify-center gap-2 text-center text-[clamp(1rem,1.6vw,1.5rem)]"
+                  >
+                    {NERC_FRAGMENTS.emergencies}
+                  </p>
+                </Block>
               </div>
             </div>
             </div>

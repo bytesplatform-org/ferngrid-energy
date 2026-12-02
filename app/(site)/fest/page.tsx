@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/public";
 import { FEST_PAGE, NERC } from "@/lib/content";
 import { FestHero } from "@/app/_components/fest/fest-hero";
 import { BenefitsStory } from "@/app/_components/fest/benefits-story";
@@ -7,10 +8,10 @@ import { ModelSection } from "@/app/_components/fest/model-section";
 import { PackagesStory } from "@/app/_components/fest/packages-story";
 import { Footer } from "@/app/_components/footer";
 
-export const metadata: Metadata = {
-  title: FEST_PAGE.acronym,
-  description: `${FEST_PAGE.title} (${FEST_PAGE.acronym}). ${NERC.festAndEra.body.split(". ")[0]}.`,
-};
+/** Title and description from Page SEO in the admin; the copy in code is the fallback. */
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("/fest", { title: FEST_PAGE.acronym, description: `${FEST_PAGE.title} (${FEST_PAGE.acronym}). ${NERC.festAndEra.body.split(". ")[0]}.` });
+}
 
 export default function FestPage() {
   return (

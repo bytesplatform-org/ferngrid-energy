@@ -16,6 +16,18 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+### Website and admin panel together
+
+```bash
+npm run dev:all      # development
+npm run start:all    # production build (run `npm run build` first)
+```
+
+- Website: http://localhost:3000
+- Admin panel: http://localhost:3001/admin
+
+It's one Next.js app, as in production. Port 3001 is a small proxy to the same server (`scripts/dev-all.mjs`), so a save in the admin shows on the website straight away. Two separate `next` processes wouldn't share a cache. Change the ports with `SITE_PORT` and `ADMIN_PORT`. Ctrl+C stops both.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

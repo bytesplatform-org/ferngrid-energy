@@ -1,7 +1,9 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
-import { AT_A_GLANCE, ROUTES } from "@/lib/content";
+import { ROUTES } from "@/lib/content";
+import { Block } from "./content/block";
+import { useContent } from "./content/content-provider";
 import { ArcSurface } from "./motion/arc-surface";
 import { gsap, ScrollTrigger, useGSAP, MQ } from "./motion/gsap";
 import { TransitionLink } from "./ui/transition-link";
@@ -88,6 +90,7 @@ function Line({ kind, w, h }: { kind: "wide" | "narrow"; w: number; h: number })
  * Without JS / under reduced motion the finished line is shown as is.
  */
 export function AtAGlance() {
+  const { atAGlance } = useContent();
   const ref = useRef<HTMLElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const [story, setStory] = useState(false);
@@ -213,7 +216,7 @@ export function AtAGlance() {
     { scope: ref, dependencies: [story], revertOnUpdate: true },
   );
 
-  const { label, items } = AT_A_GLANCE;
+  const { label, items } = atAGlance;
 
   return (
     <section
@@ -251,16 +254,18 @@ export function AtAGlance() {
               const words = item.value.split(" ");
               const value = (
                 <span className="font-condensed block text-[clamp(1.9rem,3.1vw,3.4rem)] leading-[0.92] uppercase">
-                  {words.map((w, wi) => (
-                    <Fragment key={wi}>
-                      {wi > 0 && " "}
-                      <span className="inline-block overflow-hidden pb-[0.06em] align-top">
-                        <span data-value className="inline-block">
-                          {w}
+                  <Block path={["atAGlance", "items", i, "value"]} as="span" attrs={{ "data-value": "" }} className="inline-block">
+                    {words.map((w, wi) => (
+                      <Fragment key={wi}>
+                        {wi > 0 && " "}
+                        <span className="inline-block overflow-hidden pb-[0.06em] align-top">
+                          <span data-value className="inline-block">
+                            {w}
+                          </span>
                         </span>
-                      </span>
-                    </Fragment>
-                  ))}
+                      </Fragment>
+                    ))}
+                  </Block>
                   {last && (
                     <span className="inline-block overflow-hidden pb-[0.06em] align-top">
                       <span data-value className="ml-2 inline-block text-[0.6em] text-fern">
@@ -306,9 +311,11 @@ export function AtAGlance() {
                       low ? "md:translate-y-9" : "md:-translate-y-[calc(100%+2.25rem)]",
                     )}
                   >
-                    <span data-label className="text-label block text-muted">
-                      {item.label}
-                    </span>
+                    <Block path={["atAGlance", "items", i, "label"]} as="span" attrs={{ "data-label": "" }} className="text-label block text-muted">
+                      <span data-label className="text-label block text-muted">
+                        {item.label}
+                      </span>
+                    </Block>
                     {last ? (
                       <TransitionLink href={ROUTES.fest} className="group mt-2 inline-block">
                         {value}

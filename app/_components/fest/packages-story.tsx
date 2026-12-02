@@ -1,7 +1,9 @@
 "use client";
 
 import { Fragment, useRef, useState } from "react";
-import { FEST_PAGE, ROUTES, type FestPackage } from "@/lib/content";
+import { ROUTES, type FestPackage } from "@/lib/content";
+import { Block } from "../content/block";
+import { useContent } from "../content/content-provider";
 import { ArcSurface } from "../motion/arc-surface";
 import { gsap, ScrollTrigger, SplitText, useGSAP, MQ } from "../motion/gsap";
 import { PillLink, cx } from "../ui/primitives";
@@ -10,7 +12,6 @@ const PIN_VH = 5;
 const APPROACH_VH = 0.8;
 /** Extra pinned distance after the story: the closing section slides over it. */
 const COVER_VH = 1;
-const { packages, packagesHeading, pricingCta } = FEST_PAGE;
 
 function Check({ className }: { className?: string }) {
   return (
@@ -35,8 +36,13 @@ function Check({ className }: { className?: string }) {
   );
 }
 
-
-function Card({ pkg }: { pkg: FestPackage }) {
+function Card({
+  pkg,
+  index,
+}: {
+  pkg: Pick<FestPackage, "title" | "featured"> & { items: readonly string[] };
+  index: number;
+}) {
   return (
     <article
       className={cx(
@@ -45,15 +51,23 @@ function Card({ pkg }: { pkg: FestPackage }) {
       )}
     >
       {/* every header sage (the featured card keeps its ring) */}
-      <h3 className="bg-fern px-5 py-3 text-center text-[clamp(1rem,1.25vw,1.2rem)] leading-snug font-medium text-balance text-carbon max-md:py-2.5 md:px-6 md:py-4">
-        {pkg.title}
-      </h3>
+      <Block
+        path={["festPage", "packages", index, "title"]}
+        as="h3"
+        className="bg-fern px-5 py-3 text-center text-[clamp(1rem,1.25vw,1.2rem)] leading-snug font-medium text-balance text-carbon max-md:py-2.5 md:px-6 md:py-4"
+      >
+        <h3 className="bg-fern px-5 py-3 text-center text-[clamp(1rem,1.25vw,1.2rem)] leading-snug font-medium text-balance text-carbon max-md:py-2.5 md:px-6 md:py-4">
+          {pkg.title}
+        </h3>
+      </Block>
       <ul className="space-y-2 px-5 py-3 text-[13.5px] md:space-y-2.5 md:py-5 2xl:text-[14.5px]">
         {/* three short lines (Revision 2 client copy) */}
-        {pkg.items.map((text) => (
-          <li key={text} data-pk-item className="flex items-start gap-3">
+        {pkg.items.map((text, j) => (
+          <li key={j} data-pk-item className="flex items-start gap-3">
             <Check className="mt-[0.2em] text-fern" />
-            <span>{text}</span>
+            <Block path={["festPage", "packages", index, "items", j]} as="span">
+              <span>{text}</span>
+            </Block>
           </li>
         ))}
       </ul>
@@ -62,28 +76,47 @@ function Card({ pkg }: { pkg: FestPackage }) {
 }
 
 function StaticLayout() {
+  const { packages, packagesHeading, pricingCta } = useContent().festPage;
   return (
     <div className="mx-auto max-w-[1300px] px-5 pb-28 md:px-10">
-      <h2
-        id="packages-title"
+      <Block
+        path={["festPage", "packagesHeading"]}
+        as="h2"
+        attrs={{ id: "packages-title" }}
         className="font-condensed text-condensed-xl text-center uppercase"
       >
-        {packagesHeading}
-      </h2>
+        <h2
+          id="packages-title"
+          className="font-condensed text-condensed-xl text-center uppercase"
+        >
+          {packagesHeading}
+        </h2>
+      </Block>
       <div className="mt-12 grid gap-6 md:grid-cols-3">
-        {packages.map((p) => (
-          <Card key={p.id} pkg={p} />
+        {packages.map((p, k) => (
+          <Card key={p.id} pkg={p} index={k} />
         ))}
       </div>
       <div className="mt-10 flex justify-center">
         <PillLink href={ROUTES.contact} tone="fern" size="lg" icon="up-right">
-          {pricingCta}
+          <Block path={["festPage", "pricingCta"]} as="span">
+            {pricingCta}
+          </Block>
         </PillLink>
       </div>
       <div className="mt-14 space-y-6 text-base leading-relaxed text-paper/80 md:text-lg">
-        {packages.map((p) => (
+        {packages.map((p, k) => (
           <p key={p.id}>
-            <strong className="text-paper">{p.label}</strong> {p.body}
+            <Block
+              path={["festPage", "packages", k, "label"]}
+              as="span"
+              className="font-bold text-paper"
+            >
+              <strong className="text-paper">{p.label}</strong>
+            </Block>{" "}
+            <Block path={["festPage", "packages", k, "body"]} as="span">
+              {p.body}
+            </Block>
           </p>
         ))}
       </div>
@@ -100,6 +133,7 @@ function StaticLayout() {
  * Pointer: cards tilt in 3D under the cursor. Small screens: a sliding carousel.
  */
 export function PackagesStory() {
+  const { packages, packagesHeading, pricingCta } = useContent().festPage;
   const ref = useRef<HTMLElement>(null);
   const [story, setStory] = useState(false);
 
@@ -368,27 +402,34 @@ export function PackagesStory() {
             className="absolute inset-0 flex origin-[50%_30%] flex-col items-center justify-start gap-2.5 px-5 md:justify-center md:gap-[2.5svh] pt-[clamp(4.5rem,10svh,6.5rem)] pb-6 will-change-transform md:px-10"
           >
             <div className="text-center">
-              <h2
-                id="packages-title"
+              <Block
+                path={["festPage", "packagesHeading"]}
+                as="h2"
+                attrs={{ id: "packages-title" }}
                 className="font-condensed text-[clamp(2.2rem,4.6vw,5rem)] leading-[0.9] text-paper uppercase"
               >
-                {packagesHeading.split(" ").map((w, i) => (
-                  <Fragment key={i}>
-                    {i > 0 && " "}
-                    <span className="inline-block overflow-hidden pb-[0.05em] align-bottom">
-                      <span
-                        data-head-word
-                        className={cx(
-                          "inline-block",
-                          w === "Packages" && "text-fern",
-                        )}
-                      >
-                        {w}
+                <h2
+                  id="packages-title"
+                  className="font-condensed text-[clamp(2.2rem,4.6vw,5rem)] leading-[0.9] text-paper uppercase"
+                >
+                  {packagesHeading.split(" ").map((w, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && " "}
+                      <span className="inline-block overflow-hidden pb-[0.05em] align-bottom">
+                        <span
+                          data-head-word
+                          className={cx(
+                            "inline-block",
+                            w === "Packages" && "text-fern",
+                          )}
+                        >
+                          {w}
+                        </span>
                       </span>
-                    </span>
-                  </Fragment>
-                ))}
-              </h2>
+                    </Fragment>
+                  ))}
+                </h2>
+              </Block>
               <span
                 data-head-rule
                 aria-hidden
@@ -405,7 +446,7 @@ export function PackagesStory() {
                 data-pk-track
                 className="flex w-max gap-4 will-change-transform md:grid md:w-full md:grid-cols-3 md:gap-6"
               >
-                {packages.map((p) => (
+                {packages.map((p, k) => (
                   <div
                     key={p.id}
                     data-pk-card
@@ -415,7 +456,7 @@ export function PackagesStory() {
                       data-pk-tilt
                       className="h-full will-change-transform [transform-style:preserve-3d]"
                     >
-                      <Card pkg={p} />
+                      <Card pkg={p} index={k} />
                     </div>
                   </div>
                 ))}
@@ -431,16 +472,29 @@ export function PackagesStory() {
                   className="col-start-1 row-start-1"
                 >
                   <p className="overflow-hidden pb-[0.05em]">
-                    <span
-                      data-pk-label
+                    <Block
+                      path={["festPage", "packages", k, "label"]}
+                      as="span"
+                      attrs={{ "data-pk-label": "" }}
                       className="font-condensed inline-block text-[clamp(1.2rem,1.8vw,1.7rem)] leading-none text-fern uppercase"
                     >
-                      {p.label}
-                    </span>
+                      <span
+                        data-pk-label
+                        className="font-condensed inline-block text-[clamp(1.2rem,1.8vw,1.7rem)] leading-none text-fern uppercase"
+                      >
+                        {p.label}
+                      </span>
+                    </Block>
                   </p>
-                  <p data-pk-body className="mt-2">
-                    {p.body}
-                  </p>
+                  <Block
+                    path={["festPage", "packages", k, "body"]}
+                    attrs={{ "data-pk-body": "" }}
+                    className="mt-2"
+                  >
+                    <p data-pk-body className="mt-2">
+                      {p.body}
+                    </p>
+                  </Block>
                 </div>
               ))}
             </div>
@@ -453,7 +507,9 @@ export function PackagesStory() {
                 className="md:h-13 md:px-6 md:text-[15px]"
                 icon="up-right"
               >
-                {pricingCta}
+                <Block path={["festPage", "pricingCta"]} as="span">
+                  {pricingCta}
+                </Block>
               </PillLink>
             </div>
           </div>

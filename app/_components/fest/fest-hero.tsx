@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import { useRef } from "react";
-import { FEST_PAGE, SITE } from "@/lib/content";
+import { Block } from "../content/block";
+import { useContent } from "../content/content-provider";
+import { useMediaImage } from "../content/media";
 import { gsap, useGSAP, MQ } from "../motion/gsap";
 import { introPending, onIntro } from "../motion/intro";
 import turbineImg from "@/public/images/fest-2.webp";
@@ -36,6 +38,12 @@ const SIZE = "clamp(5rem, min(26vw, 34svh), 22rem)";
  * - Pointer: the photo drifts against the cursor.
  */
 export function FestHero() {
+  const { festPage: FEST_PAGE, site: SITE } = useContent();
+  const heroImg = useMediaImage(
+    "festHero",
+    turbineImg,
+    "Wind turbines standing in a snow-covered field beside bare trees",
+  );
   const ref = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -178,12 +186,11 @@ export function FestHero() {
         >
           <div data-fh-img className="absolute inset-0">
             <Image
-              src={turbineImg}
-              alt="Wind turbines standing in a snow-covered field beside bare trees"
+              {...heroImg}
+              alt={heroImg.alt}
               fill
               preload
               sizes="100vw"
-              placeholder="blur"
               className="photo object-cover object-[50%_40%]"
             />
           </div>
@@ -230,27 +237,45 @@ export function FestHero() {
                 </span>
               ))}
             </div>
-            <p
-              data-fh-acronym
+            <Block
+              path={["festPage", "acronym"]}
+              attrs={{ "data-fh-acronym": "" }}
               className="font-condensed mt-[4svh] pl-[0.45em] text-[clamp(1.4rem,2.6vw,2.6rem)] leading-none tracking-[0.45em] text-paper/80 motion-safe:[.js_&]:invisible motion-safe:[.js_&]:opacity-0"
             >
-              {FEST_PAGE.acronym}
-            </p>
+              <p
+                data-fh-acronym
+                className="font-condensed mt-[4svh] pl-[0.45em] text-[clamp(1.4rem,2.6vw,2.6rem)] leading-none tracking-[0.45em] text-paper/80 motion-safe:[.js_&]:invisible motion-safe:[.js_&]:opacity-0"
+              >
+                {FEST_PAGE.acronym}
+              </p>
+            </Block>
           </div>
 
           {/* Bottom bar */}
           <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 px-5 pb-6 md:gap-8 md:px-10 md:pb-10">
-            <p data-fh-meta className="text-label text-paper/70">
-              {SITE.name}
-            </p>
+            <Block
+              path={["site", "name"]}
+              attrs={{ "data-fh-meta": "" }}
+              className="text-label text-paper/70"
+            >
+              <p data-fh-meta className="text-label text-paper/70">
+                {SITE.name}
+              </p>
+            </Block>
             <span
               data-fh-rule
               aria-hidden
               className="h-px flex-1 origin-center bg-paper/30"
             />
-            <p data-fh-meta className="text-label text-fern">
-              {FEST_PAGE.title}
-            </p>
+            <Block
+              path={["festPage", "title"]}
+              attrs={{ "data-fh-meta": "" }}
+              className="text-label text-fern"
+            >
+              <p data-fh-meta className="text-label text-fern">
+                {FEST_PAGE.title}
+              </p>
+            </Block>
           </div>
         </div>
       </div>

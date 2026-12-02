@@ -1,11 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Building2, CalendarDays, Check, Kanban, Mail, MailOpen, Phone, Reply, Trash2 } from "lucide-react";
+import { ArrowRight, Building2, CalendarDays, Check, Globe, Kanban, Loader2, Mail, MailWarning, Phone, Reply, RotateCw, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { fullName, INTERESTS, type Enquiry } from "@/lib/admin/enquiries";
-import { deleteEnquiry, setEnquiryStatus, useAdmin } from "@/lib/admin/store";
-import { formatDateTime, relativeTime } from "@/lib/admin/utils";
+import { ENQUIRY_STATUSES, INTEREST_OPTIONS, STATUS_LABEL, fullName, type EnquiryRecord, type EnquiryStatus } from "@/lib/enquiries/types";
+import { deleteEnquiry, resendEnquiryNotification, saveEnquiryNotes, setEnquiryStatus, type EnquiryReply } from "@/lib/admin/enquiry-actions";
+import { useAdmin } from "@/lib/admin/store";
+import { cn, formatDateTime, relativeTime } from "@/lib/admin/utils";
 import { PACKAGES, packageForInterests } from "@/lib/admin/sales";
 import { convertEnquiry } from "@/lib/admin/sales-actions";
 import { areaLocked } from "@/lib/admin/plans";
@@ -13,7 +14,9 @@ import { usePlan } from "@/components/admin/shell/plan";
 import { Button } from "@/components/admin/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/admin/ui/sheet";
+import { Textarea } from "@/components/admin/ui/textarea";
 import { Avatar } from "@/components/admin/shared/avatar";
+import { ReplyDialog, ReplyHistory } from "./reply";
 import { StatusBadge } from "./status";
 
 function Row({ icon: Icon, label, children }: { icon: React.ComponentType<{ className?: string }>; label: string; children: React.ReactNode }) {
@@ -26,17 +29,36 @@ function Row({ icon: Icon, label, children }: { icon: React.ComponentType<{ clas
   );
 }
 
-export function EnquirySheet({ enquiry, onClose }: { enquiry: Enquiry | null; onClose: () => void }) {
-  const { content, sales } = useAdmin();
+/** Interest labels → their positions in the form, for the (demo) sales pipeline. */
+const interestIndexes = (labels: string[]) => labels.map((l) => INTEREST_OPTIONS.indexOf(l)).filter((i) => i >= 0);
+
+/** One enquiry: details, status, internal notes, reply, convert to a deal, delete. Changes are saved in Supabase. */
+export function EnquirySheet({ enquiry, onClose }: { enquiry: EnquiryRecord | null; onClose: () => void }) {
+  const { sales } = useAdmin();
   const router = useRouter();
   const plan = usePlan();
-  const deal = enquiry ? sales.deals.find((d) => d.enquiryId === enquiry.id) : undefined;
   const [confirm, setConfirm] = useState(false);
+  const [notes, setNotes] = useState(enquiry?.notes ?? "");
+  const [pending, start] = useTransition();
+  const [replying, setReplying] = useState(false);
+  const [sentReplies, setSentReplies] = useState<EnquiryReply[]>([]);
   const e = enquiry;
+  const deal = e ? sales.deals.find((d) => d.enquiryId === e.id) : undefined;
+  const notesChanged = (e?.notes ?? "") !== notes.trim();
 
-  const replyHref = e
-    ? `mailto:${e.email}?subject=${encodeURIComponent(`Re: your enquiry to ${content.site.shortName}`)}&body=${encodeURIComponent(`Hi ${e.firstName},\n\nThank you for contacting ${content.site.shortName}.\n\n`)}`
-    : "#";
+  const run = (fn: () => Promise<{ ok: boolean; error?: string }>, success: string, after?: () => void, failure = "Not saved") =>
+    start(async () => {
+      const res = await fn();
+      if (!res.ok) {
+        toast.error(failure, { description: res.error });
+        return;
+      }
+      toast.success(success);
+      after?.();
+      router.refresh();
+    });
+
+  const setStatus = (status: EnquiryStatus) => e && run(() => setEnquiryStatus(e.id, status), `Marked ${STATUS_LABEL[status].toLowerCase()}`);
 
   return (
     <>
@@ -49,15 +71,50 @@ export function EnquirySheet({ enquiry, onClose }: { enquiry: Enquiry | null; on
                   <Avatar name={fullName(e)} size="lg" />
                   <div className="min-w-0">
                     <SheetTitle className="truncate text-[17px]">{fullName(e)}</SheetTitle>
-                    <SheetDescription className="truncate">{e.business}</SheetDescription>
+                    <SheetDescription className="truncate">{e.company ?? e.email}</SheetDescription>
                   </div>
                 </div>
-                <div className="mt-3 flex items-center gap-2 text-[12px] text-muted-foreground">
-                  <StatusBadge status={e.status} /> Received {relativeTime(e.receivedAt)}
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
+                  <StatusBadge status={e.status} /> Received {relativeTime(e.createdAt)}
+                  {!e.emailSent && (
+                    <span className="inline-flex items-center gap-1 text-amber-700" title="The notification email to the team wasn't sent (email not set up, or it failed); the enquiry is only here.">
+                      <MailWarning className="size-3.5" /> No notification email
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => run(() => resendEnquiryNotification(e.id), "Notification sent to the team", undefined, "Email not sent")}
+                        className="ml-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium underline-offset-2 hover:bg-amber-50 hover:underline disabled:opacity-60"
+                      >
+                        <RotateCw className="size-3" /> Send again
+                      </button>
+                    </span>
+                  )}
                 </div>
               </SheetHeader>
 
               <div className="scrollbar-thin flex-1 space-y-6 overflow-y-auto px-6 py-5">
+                <section>
+                  <h3 className="mb-2.5 text-[13px] font-semibold">Status</h3>
+                  <div role="group" aria-label="Status" className="inline-flex items-center gap-0.5 rounded-xl border border-border bg-card p-1">
+                    {ENQUIRY_STATUSES.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        disabled={pending}
+                        aria-pressed={e.status === s}
+                        onClick={() => e.status !== s && setStatus(s)}
+                        className={cn(
+                          "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors disabled:opacity-60",
+                          e.status === s ? "bg-dark text-white" : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {e.status === s && <Check className="size-3.5" />}
+                        {STATUS_LABEL[s]}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
                 <section className="divide-y divide-zinc-100">
                   <Row icon={Mail} label="Email">
                     <a href={`mailto:${e.email}`} className="text-brand-strong hover:underline">
@@ -73,12 +130,17 @@ export function EnquirySheet({ enquiry, onClose }: { enquiry: Enquiry | null; on
                       <span className="text-muted-foreground">Not given</span>
                     )}
                   </Row>
-                  <Row icon={Building2} label="Business">
-                    {e.business}
+                  <Row icon={Building2} label="Company">
+                    {e.company ?? <span className="text-muted-foreground">Not given</span>}
                   </Row>
                   <Row icon={CalendarDays} label="Received">
-                    {formatDateTime(e.receivedAt)}
+                    {formatDateTime(e.createdAt)}
                   </Row>
+                  {e.sourcePage && (
+                    <Row icon={Globe} label="Sent from">
+                      {e.sourcePage}
+                    </Row>
+                  )}
                 </section>
 
                 <section>
@@ -89,7 +151,7 @@ export function EnquirySheet({ enquiry, onClose }: { enquiry: Enquiry | null; on
                         <span className="mt-px flex size-4 shrink-0 items-center justify-center rounded bg-brand text-brand-foreground">
                           <Check className="size-3" />
                         </span>
-                        {INTERESTS[i]}
+                        {i}
                       </li>
                     ))}
                   </ul>
@@ -103,6 +165,28 @@ export function EnquirySheet({ enquiry, onClose }: { enquiry: Enquiry | null; on
                     <p className="text-[13px] text-muted-foreground">No additional message.</p>
                   )}
                 </section>
+
+                <ReplyHistory enquiryId={e.id} version={sentReplies.length} extra={sentReplies} />
+
+                <section>
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <h3 className="text-[13px] font-semibold">Internal notes</h3>
+                    <span className="text-[11px] text-muted-foreground">Only visible in the admin</span>
+                  </div>
+                  <Textarea
+                    value={notes}
+                    onChange={(ev) => setNotes(ev.target.value)}
+                    maxLength={10_000}
+                    rows={4}
+                    placeholder="Call notes, next steps, who's following up…"
+                    aria-label="Internal notes"
+                  />
+                  <div className="mt-2 flex justify-end">
+                    <Button size="sm" variant="outline" disabled={!notesChanged || pending} onClick={() => run(() => saveEnquiryNotes(e.id, notes), "Notes saved")}>
+                      {pending ? <Loader2 className="animate-spin" /> : <Save />} Save notes
+                    </Button>
+                  </div>
+                </section>
               </div>
 
               {!areaLocked(plan, "sales") && (
@@ -110,10 +194,12 @@ export function EnquirySheet({ enquiry, onClose }: { enquiry: Enquiry | null; on
                   <Kanban className="size-4 text-brand-strong" />
                   <p className="min-w-0 flex-1 text-[13px]">
                     {deal ? (
-                      <>In the pipeline as a <span className="font-medium">{PACKAGES[deal.package].label}</span> deal.</>
+                      <>
+                        In the (demo) pipeline as a <span className="font-medium">{PACKAGES[deal.package].label}</span> deal.
+                      </>
                     ) : (
                       <>
-                        Suggested package: <span className="font-medium">{PACKAGES[packageForInterests(e.interests)].label}</span>, from what they ticked.
+                        Suggested package: <span className="font-medium">{PACKAGES[packageForInterests(interestIndexes(e.interests))].label}</span>.
                       </>
                     )}
                   </p>
@@ -125,8 +211,20 @@ export function EnquirySheet({ enquiry, onClose }: { enquiry: Enquiry | null; on
                     <Button
                       size="sm"
                       onClick={() => {
-                        const id = convertEnquiry(e, sales);
-                        toast.success("Added to the pipeline", { description: `${e.business} · ${PACKAGES[packageForInterests(e.interests)].label}` });
+                        const id = convertEnquiry(
+                          {
+                            id: e.id,
+                            firstName: e.firstName,
+                            lastName: e.lastName,
+                            email: e.email,
+                            phone: e.phone ?? "",
+                            business: e.company ?? "",
+                            interests: interestIndexes(e.interests),
+                            message: e.message ?? "",
+                          },
+                          sales,
+                        );
+                        toast.success("Added to the pipeline");
                         router.push(`/admin/pipeline?deal=${id}`);
                       }}
                     >
@@ -137,27 +235,9 @@ export function EnquirySheet({ enquiry, onClose }: { enquiry: Enquiry | null; on
               )}
 
               <div className="flex flex-wrap items-center gap-2 border-t border-border px-6 py-4">
-                <Button asChild>
-                  <a
-                    href={replyHref}
-                    onClick={() => {
-                      setEnquiryStatus(e.id, "replied");
-                      toast.success("Marked as replied", { description: `Your email app opens a reply to ${e.firstName}.` });
-                    }}
-                  >
-                    <Reply /> Reply by email
-                  </a>
+                <Button onClick={() => setReplying(true)}>
+                  <Reply /> Reply
                 </Button>
-                {e.status !== "replied" && (
-                  <Button variant="outline" onClick={() => setEnquiryStatus(e.id, "replied")}>
-                    <Check /> Mark replied
-                  </Button>
-                )}
-                {e.status !== "new" && (
-                  <Button variant="outline" onClick={() => setEnquiryStatus(e.id, "new")}>
-                    <MailOpen /> Mark unread
-                  </Button>
-                )}
                 <Button variant="ghost" className="ml-auto text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => setConfirm(true)}>
                   <Trash2 /> Delete
                 </Button>
@@ -167,11 +247,24 @@ export function EnquirySheet({ enquiry, onClose }: { enquiry: Enquiry | null; on
         </SheetContent>
       </Sheet>
 
+      {e && (
+        <ReplyDialog
+          key={e.id}
+          enquiry={e}
+          open={replying}
+          onOpenChange={setReplying}
+          onSent={(reply) => {
+            setSentReplies((list) => [reply, ...list]);
+            router.refresh();
+          }}
+        />
+      )}
+
       <Dialog open={confirm} onOpenChange={setConfirm}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete this enquiry?</DialogTitle>
-            <DialogDescription>{e ? `${fullName(e)} from ${e.business} will be removed from the inbox.` : ""}</DialogDescription>
+            <DialogDescription>{e ? `${fullName(e)}'s enquiry is removed from the database. This can't be undone.` : ""}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirm(false)}>
@@ -179,12 +272,18 @@ export function EnquirySheet({ enquiry, onClose }: { enquiry: Enquiry | null; on
             </Button>
             <Button
               variant="destructive"
-              onClick={() => {
-                if (e) deleteEnquiry(e.id);
-                setConfirm(false);
-                onClose();
-                toast.success("Enquiry deleted");
-              }}
+              disabled={pending}
+              onClick={() =>
+                e &&
+                run(
+                  () => deleteEnquiry(e.id),
+                  "Enquiry deleted",
+                  () => {
+                    setConfirm(false);
+                    onClose();
+                  },
+                )
+              }
             >
               <Trash2 /> Delete
             </Button>

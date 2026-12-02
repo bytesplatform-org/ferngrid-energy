@@ -1,13 +1,21 @@
 "use client";
 
 import { Fragment, useId, useRef, useState, type FormEvent } from "react";
-import { CONTACT, SITE } from "@/lib/content";
+import { usePathname } from "next/navigation";
+import { CONTACT as BUILT_IN } from "@/lib/content";
+import { submitEnquiry } from "@/lib/enquiries/submit";
+import { LIMITS, type FieldErrors } from "@/lib/enquiries/validate";
+import { Block } from "../content/block";
+import { useContent } from "../content/content-provider";
 import { ArcSurface } from "../motion/arc-surface";
 import { gsap, ScrollTrigger, useGSAP, MQ } from "../motion/gsap";
 import { cx } from "../ui/primitives";
 
-const { form } = CONTACT;
-const F = form.fields;
+/**
+ * The interest options are also the values the server validates against
+ * (lib/enquiries/validate.ts), so they always come from lib/content.ts.
+ */
+const INTERESTS = BUILT_IN.form.interests;
 
 type Values = {
   firstName: string;
@@ -27,6 +35,8 @@ const EMPTY: Values = {
 };
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
+type GtagWindow = Window & { gtag?: (...args: unknown[]) => void };
+
 /** Text input / textarea with a floating label and a fern underline that draws on focus. */
 function Field({
   label,
@@ -38,8 +48,9 @@ function Field({
   error,
   multiline,
   autoComplete,
+  maxLength,
 }: {
-  label: string;
+  label: React.ReactNode;
   name: keyof Values;
   required?: boolean;
   type?: string;
@@ -48,6 +59,7 @@ function Field({
   error?: string;
   multiline?: boolean;
   autoComplete?: string;
+  maxLength?: number;
 }) {
   const id = useId();
   const common = {
@@ -57,6 +69,7 @@ function Field({
     required,
     placeholder: " ",
     autoComplete,
+    maxLength,
     "aria-invalid": error ? true : undefined,
     "aria-describedby": error ? `${id}-err` : undefined,
     onChange: (e: { target: { value: string } }) => onChange(e.target.value),
@@ -100,17 +113,25 @@ function Field({
  * The contact form (fields and choices verbatim from the live page).
  * - Floating labels, fern underlines on focus, interest cards whose checks draw.
  * - A live checklist of the required items lights up as they're completed.
- * - Submit validates, sends the button's fern "charge" across, then opens the
- *   visitor's email app with the message addressed to FernGrid (no server
- *   needed); a confirmation replaces the form.
- * TODO: route submissions through an email service once the client picks one.
+ * - Submit validates, sends the button's fern "charge" across while the
+ *   enquiry goes to the server (saved in Supabase, emailed through Resend).
+ *   The confirmation replaces the form only once the server confirms; on an
+ *   error the form stays filled in and the email address is offered instead.
  */
 export function ContactForm() {
+  const { contact: CONTACT, site: SITE } = useContent();
+  const { form } = CONTACT;
+  const F = form.fields;
   const ref = useRef<HTMLElement>(null);
   const [values, setValues] = useState<Values>(EMPTY);
   const [interests, setInterests] = useState<string[]>([]);
   const [tried, setTried] = useState(false);
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [serverErrors, setServerErrors] = useState<FieldErrors>({});
+  const [website, setWebsite] = useState(""); // honeypot
+  const pathname = usePathname();
   const set = (k: keyof Values) => (v: string) =>
     setValues((s) => ({ ...s, [k]: v }));
 
@@ -122,6 +143,9 @@ export function ContactForm() {
   ];
   const err = (ok: boolean, msg = "Please fill in this field.") =>
     tried && !ok ? msg : undefined;
+  /** Client-side message first, else what the server said about the field. */
+  const fieldErr = (k: keyof FieldErrors, local?: string) =>
+    local ?? serverErrors[k];
 
   useGSAP(
     () => {
@@ -197,9 +221,12 @@ export function ContactForm() {
     }
   };
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (sending) return;
     setTried(true);
+    setFailure(null);
+    setServerErrors({});
     if (!checks.every((c) => c.ok)) {
       const first = ref.current?.querySelector<HTMLElement>(
         "[aria-invalid='true'], [data-cf-interests-err]",
@@ -207,31 +234,48 @@ export function ContactForm() {
       first?.focus?.();
       return;
     }
-    const lines = [
-      `${F.firstName}: ${values.firstName}`,
-      `${F.lastName}: ${values.lastName}`,
-      `${F.email}: ${values.email}`,
-      `${F.phone}: ${values.phone}`,
-      `${F.business}: ${values.business}`,
-      `${form.interestsLabel}`,
-      ...interests.map((i) => `- ${i}`),
-      "",
-      `${F.message}:`,
-      values.message,
-    ];
-    const href = `mailto:${SITE.email}?subject=${encodeURIComponent(`${form.heading} — ${values.firstName} ${values.lastName}`)}&body=${encodeURIComponent(lines.join("\n"))}`;
-    const go = () => {
-      window.location.href = href;
-      setSent(true);
-    };
+
+    setSending(true);
     const charge = ref.current?.querySelector("[data-cf-charge]");
-    if (charge && window.matchMedia(MQ.motion).matches) {
-      gsap.fromTo(
-        charge,
-        { scaleX: 0 },
-        { scaleX: 1, duration: 0.7, ease: "power2.inOut", onComplete: go },
-      );
-    } else go();
+    const motion = window.matchMedia(MQ.motion).matches;
+    const anim =
+      charge && motion
+        ? new Promise<void>((done) => {
+            gsap.fromTo(
+              charge,
+              { scaleX: 0 },
+              {
+                scaleX: 1,
+                duration: 0.7,
+                ease: "power2.inOut",
+                onComplete: done,
+              },
+            );
+          })
+        : Promise.resolve();
+
+    let result: Awaited<ReturnType<typeof submitEnquiry>>;
+    try {
+      [result] = await Promise.all([
+        submitEnquiry({ ...values, interests, website, sourcePage: pathname }),
+        anim,
+      ]);
+    } catch {
+      result = { ok: false, error: "Sorry, the form couldn't be sent." };
+    }
+    setSending(false);
+
+    if (result.ok) {
+      (window as GtagWindow).gtag?.("event", "generate_lead", {
+        form_name: "contact",
+      });
+      setSent(true);
+      return;
+    }
+    if (charge)
+      gsap.to(charge, { scaleX: 0, duration: 0.4, ease: "power2.out" });
+    setServerErrors(result.fieldErrors ?? {});
+    setFailure(result.error);
   };
 
   return (
@@ -253,31 +297,50 @@ export function ContactForm() {
           data-cf-aside
           className="lg:sticky lg:top-28 lg:col-span-4 lg:self-start"
         >
-          <h2
-            id="contact-form-title"
-            data-cf-head
+          <Block
+            path={["contact", "form", "heading"]}
+            as="h2"
+            attrs={{ id: "contact-form-title", "data-cf-head": "" }}
             className="font-condensed text-[clamp(2.6rem,5vw,5.5rem)] leading-[0.88] uppercase"
           >
-            {form.heading.split(" ").map((w, i) => (
-              <Fragment key={i}>
-                {i > 0 && " "}
-                <span className="inline-block overflow-hidden pb-[0.05em] align-bottom">
-                  <span
-                    data-cf-word
-                    className={cx("inline-block", i === 1 && "text-fern")}
-                  >
-                    {w}
+            <h2
+              id="contact-form-title"
+              data-cf-head
+              className="font-condensed text-[clamp(2.6rem,5vw,5.5rem)] leading-[0.88] uppercase"
+            >
+              {form.heading.split(" ").map((w, i) => (
+                <Fragment key={i}>
+                  {i > 0 && " "}
+                  <span className="inline-block overflow-hidden pb-[0.05em] align-bottom">
+                    <span
+                      data-cf-word
+                      className={cx("inline-block", i === 1 && "text-fern")}
+                    >
+                      {w}
+                    </span>
                   </span>
-                </span>
-              </Fragment>
-            ))}
-          </h2>
+                </Fragment>
+              ))}
+            </h2>
+          </Block>
           <span aria-hidden className="mt-5 block h-[2px] w-20 bg-fern" />
           {/* the intro (it used to play in the hero's scroll scene) */}
-          <p className="mt-6 max-w-[40ch] text-[15px] leading-relaxed text-carbon/75">
-            {CONTACT.intro}
-          </p>
-          <p className="mt-3 text-[15px] font-medium text-carbon">{CONTACT.outro}</p>
+          <Block
+            path={["contact", "intro"]}
+            className="mt-6 max-w-[40ch] text-[15px] leading-relaxed text-carbon/75"
+          >
+            <p className="mt-6 max-w-[40ch] text-[15px] leading-relaxed text-carbon/75">
+              {CONTACT.intro}
+            </p>
+          </Block>
+          <Block
+            path={["contact", "outro"]}
+            className="mt-3 text-[15px] font-medium text-carbon"
+          >
+            <p className="mt-3 text-[15px] font-medium text-carbon">
+              {CONTACT.outro}
+            </p>
+          </Block>
 
           <ul aria-label="Required" className="mt-8 space-y-3">
             {checks.map((c) => (
@@ -341,18 +404,17 @@ export function ContactForm() {
               role="status"
               className="rounded-[24px] bg-carbon p-8 text-paper md:p-12"
             >
-              <p className="font-display text-[clamp(1.6rem,3vw,2.8rem)] leading-tight text-fern">
-                {CONTACT.outro}
-              </p>
+              <Block
+                path={["contact", "outro"]}
+                className="font-display text-[clamp(1.6rem,3vw,2.8rem)] leading-tight text-fern"
+              >
+                <p className="font-display text-[clamp(1.6rem,3vw,2.8rem)] leading-tight text-fern">
+                  {CONTACT.outro}
+                </p>
+              </Block>
               <p className="mt-4 max-w-[52ch] text-paper/75">
-                Your email app has opened a message to{" "}
-                <a
-                  href={`mailto:${SITE.email}`}
-                  className="text-paper underline decoration-fern underline-offset-4"
-                >
-                  {SITE.email}
-                </a>
-                .
+                Thank you, {values.firstName}. Your message has reached our
+                team, and we&apos;ll reply to {values.email}.
               </p>
             </div>
           ) : (
@@ -360,65 +422,131 @@ export function ContactForm() {
               data-cf-form
               noValidate
               onSubmit={submit}
-              className="rounded-[24px] bg-white p-6 shadow-[0_40px_90px_-50px_rgb(18_22_10/0.55)] md:p-10"
+              className="relative rounded-[24px] bg-white p-6 shadow-[0_40px_90px_-50px_rgb(18_22_10/0.55)] md:p-10"
+              aria-busy={sending}
             >
+              {/* Honeypot: hidden from people and screen readers; bots fill it in. */}
+              <div
+                aria-hidden
+                className="absolute top-0 -left-[9999px] size-px overflow-hidden"
+              >
+                <label>
+                  Website
+                  <input
+                    type="text"
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                  />
+                </label>
+              </div>
               <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
                 <Field
-                  label={F.firstName}
+                  label={
+                    <Block
+                      path={["contact", "form", "fields", "firstName"]}
+                      as="span"
+                    >
+                      {F.firstName}
+                    </Block>
+                  }
                   name="firstName"
                   required
                   value={values.firstName}
                   onChange={set("firstName")}
-                  error={err(checks[0].ok)}
+                  error={fieldErr("firstName", err(checks[0].ok))}
                   autoComplete="given-name"
+                  maxLength={LIMITS.firstName}
                 />
                 <Field
-                  label={F.lastName}
+                  label={
+                    <Block
+                      path={["contact", "form", "fields", "lastName"]}
+                      as="span"
+                    >
+                      {F.lastName}
+                    </Block>
+                  }
                   name="lastName"
                   required
                   value={values.lastName}
                   onChange={set("lastName")}
-                  error={err(checks[1].ok)}
+                  error={fieldErr("lastName", err(checks[1].ok))}
                   autoComplete="family-name"
+                  maxLength={LIMITS.lastName}
                 />
                 <Field
-                  label={F.email}
+                  label={
+                    <Block
+                      path={["contact", "form", "fields", "email"]}
+                      as="span"
+                    >
+                      {F.email}
+                    </Block>
+                  }
                   name="email"
                   type="email"
                   required
                   value={values.email}
                   onChange={set("email")}
-                  error={err(
-                    checks[2].ok,
-                    values.email ? "Please enter a valid email." : undefined,
+                  error={fieldErr(
+                    "email",
+                    err(
+                      checks[2].ok,
+                      values.email ? "Please enter a valid email." : undefined,
+                    ),
                   )}
                   autoComplete="email"
+                  maxLength={LIMITS.email}
                 />
                 <Field
-                  label={F.phone}
+                  label={
+                    <Block
+                      path={["contact", "form", "fields", "phone"]}
+                      as="span"
+                    >
+                      {F.phone}
+                    </Block>
+                  }
                   name="phone"
                   type="tel"
                   value={values.phone}
                   onChange={set("phone")}
+                  error={fieldErr("phone")}
                   autoComplete="tel"
+                  maxLength={LIMITS.phone}
                 />
                 <div className="md:col-span-2">
                   <Field
-                    label={F.business}
+                    label={
+                      <Block
+                        path={["contact", "form", "fields", "business"]}
+                        as="span"
+                      >
+                        {F.business}
+                      </Block>
+                    }
                     name="business"
                     value={values.business}
                     onChange={set("business")}
+                    error={fieldErr("business")}
                     autoComplete="organization"
+                    maxLength={LIMITS.business}
                   />
                 </div>
               </div>
 
               <fieldset data-cf-rise className="mt-10">
                 <legend className="text-label text-carbon/70">
-                  {form.interestsLabel} *
+                  <Block path={["contact", "form", "interestsLabel"]} as="span">
+                    {form.interestsLabel}
+                  </Block>{" "}
+                  *
                 </legend>
                 <div className="mt-4 grid gap-3 md:grid-cols-2">
-                  {form.interests.map((it) => {
+                  {INTERESTS.map((it) => {
                     const on = interests.includes(it);
                     return (
                       <label
@@ -476,31 +604,61 @@ export function ContactForm() {
                     );
                   })}
                 </div>
-                {tried && interests.length === 0 && (
+                {((tried && interests.length === 0) ||
+                  serverErrors.interests) && (
                   <p
                     data-cf-interests-err
                     tabIndex={-1}
                     className="text-label mt-3 text-carbon"
                   >
-                    Please choose at least one.
+                    {interests.length === 0
+                      ? "Please choose at least one."
+                      : serverErrors.interests}
                   </p>
                 )}
               </fieldset>
 
               <div className="mt-10">
                 <Field
-                  label={F.message}
+                  label={
+                    <Block
+                      path={["contact", "form", "fields", "message"]}
+                      as="span"
+                    >
+                      {F.message}
+                    </Block>
+                  }
                   name="message"
                   multiline
                   value={values.message}
                   onChange={set("message")}
+                  error={fieldErr("message")}
+                  maxLength={LIMITS.message}
                 />
               </div>
+
+              {failure && (
+                <div
+                  role="alert"
+                  className="mt-10 rounded-[14px] bg-carbon/5 p-4 text-[15px] leading-relaxed text-carbon ring-1 ring-carbon/15"
+                >
+                  {failure} Nothing you typed has been lost: please try again,
+                  or email us at{" "}
+                  <a
+                    href={`mailto:${SITE.email}`}
+                    className="font-medium underline decoration-fern decoration-2 underline-offset-4"
+                  >
+                    {SITE.email}
+                  </a>
+                  .
+                </div>
+              )}
 
               <button
                 data-cf-rise
                 type="submit"
-                className="group relative mt-10 flex h-14 w-full items-center justify-center overflow-hidden rounded-full bg-carbon text-[15px] font-medium text-paper"
+                disabled={sending}
+                className="group relative mt-10 flex h-14 w-full items-center justify-center overflow-hidden rounded-full bg-carbon text-[15px] font-medium text-paper disabled:cursor-wait"
               >
                 <span
                   data-cf-charge
@@ -511,7 +669,15 @@ export function ContactForm() {
                   aria-hidden
                   className="absolute inset-0 origin-left scale-x-0 bg-ink transition-transform duration-500 group-hover:scale-x-100"
                 />
-                <span className="relative">{form.submit}</span>
+                <span className="relative">
+                  {sending ? (
+                    "Sending…"
+                  ) : (
+                    <Block path={["contact", "form", "submit"]} as="span">
+                      {form.submit}
+                    </Block>
+                  )}
+                </span>
               </button>
             </form>
           )}

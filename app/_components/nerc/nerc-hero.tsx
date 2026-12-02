@@ -2,13 +2,14 @@
 
 import Image from "next/image";
 import { Fragment, useRef } from "react";
-import { NERC, NERC_FRAGMENTS } from "@/lib/content";
+import { Block } from "../content/block";
+import { useContent } from "../content/content-provider";
+import { useMediaImage } from "../content/media";
 import { gsap, useGSAP, MQ } from "../motion/gsap";
 import { introPending, onIntro } from "../motion/intro";
 import { splitPhrases } from "../ui/primitives";
 import plantImg from "@/public/images/fest-1.webp";
 
-const TITLE = NERC.title.split("");
 const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-/#";
 const DRIFT = 22;
 
@@ -22,6 +23,13 @@ const DRIFT = 22;
  * - Pointer: the photo drifts against the cursor.
  */
 export function NercHero() {
+  const { nerc: NERC, nercFragments: NERC_FRAGMENTS } = useContent();
+  const TITLE = NERC.title.split("");
+  const plant = useMediaImage(
+    "nercHero",
+    plantImg,
+    "Power plant with smoking stacks in a snowy valley",
+  );
   const ref = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -161,7 +169,10 @@ export function NercHero() {
 
   const asOf = NERC_FRAGMENTS.asOf;
   /** The requirement line, cut around its underlined phrases. */
-  const line = splitPhrases(NERC_FRAGMENTS.requireLine, NERC_FRAGMENTS.requireUnderlines);
+  const line = splitPhrases(
+    NERC_FRAGMENTS.requireLine,
+    NERC_FRAGMENTS.requireUnderlines,
+  );
 
   return (
     <section
@@ -176,12 +187,11 @@ export function NercHero() {
         >
           <div data-nh-img className="absolute inset-0">
             <Image
-              src={plantImg}
-              alt="Power plant with smoking stacks in a snowy valley"
+              {...plant}
+              alt={plant.alt}
               fill
               preload
               sizes="100vw"
-              placeholder="blur"
               className="photo object-cover object-[50%_40%]"
             />
           </div>
@@ -242,21 +252,26 @@ export function NercHero() {
             className="absolute inset-0 hidden items-center justify-center px-5 motion-safe:[.js_&]:flex"
             style={{ clipPath: "inset(0 0 100% 0)" }}
           >
-            <p className="font-display max-w-[24ch] text-center text-[clamp(1.8rem,4.2vw,4.4rem)] leading-[1.08] text-balance text-paper">
-              {line.map((run, i) =>
-                run.hit ? (
-                  <span
-                    key={i}
-                    data-nh-asof
-                    className="bg-[linear-gradient(var(--color-fern),var(--color-fern))] bg-[length:0%_2px] bg-[position:0_93%] bg-no-repeat text-fern"
-                  >
-                    {run.text}
-                  </span>
-                ) : (
-                  <Fragment key={i}>{run.text}</Fragment>
-                ),
-              )}
-            </p>
+            <Block
+              path={["nercFragments", "requireLine"]}
+              className="font-display max-w-[24ch] text-center text-[clamp(1.8rem,4.2vw,4.4rem)] leading-[1.08] text-balance text-paper"
+            >
+              <p className="font-display max-w-[24ch] text-center text-[clamp(1.8rem,4.2vw,4.4rem)] leading-[1.08] text-balance text-paper">
+                {line.map((run, i) =>
+                  run.hit ? (
+                    <span
+                      key={i}
+                      data-nh-asof
+                      className="bg-[linear-gradient(var(--color-fern),var(--color-fern))] bg-[length:0%_2px] bg-[position:0_93%] bg-no-repeat text-fern"
+                    >
+                      {run.text}
+                    </span>
+                  ) : (
+                    <Fragment key={i}>{run.text}</Fragment>
+                  ),
+                )}
+              </p>
+            </Block>
           </div>
 
           {/* The scan line */}
@@ -271,17 +286,29 @@ export function NercHero() {
 
           {/* Bottom bar */}
           <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 px-5 pb-6 md:gap-8 md:px-10 md:pb-10">
-            <p data-nh-meta className="text-label text-paper/70">
-              {NERC.heroLabel}
-            </p>
+            <Block
+              path={["nerc", "heroLabel"]}
+              attrs={{ "data-nh-meta": "" }}
+              className="text-label text-paper/70"
+            >
+              <p data-nh-meta className="text-label text-paper/70">
+                {NERC.heroLabel}
+              </p>
+            </Block>
             <span
               data-nh-rule
               aria-hidden
               className="h-px flex-1 origin-center bg-paper/30"
             />
-            <p data-nh-meta className="text-label text-fern">
-              {asOf}
-            </p>
+            <Block
+              path={["nercFragments", "asOf"]}
+              attrs={{ "data-nh-meta": "" }}
+              className="text-label text-fern"
+            >
+              <p data-nh-meta className="text-label text-fern">
+                {asOf}
+              </p>
+            </Block>
           </div>
         </div>
       </div>

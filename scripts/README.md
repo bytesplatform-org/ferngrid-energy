@@ -1,7 +1,7 @@
 # Asset pipeline
 
 Everything under `public/images/` and `public/hero/`, plus `app/icon.png` and
-`app/apple-icon.png`, is generated from the client originals and committed. `public/client-sent/` is never modified.
+`app/apple-icon.png`, is generated from the client originals and committed. `assets/client-sent/` is never modified.
 
 ```bash
 node scripts/prepare-assets.mjs

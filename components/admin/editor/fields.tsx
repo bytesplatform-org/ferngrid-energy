@@ -1,8 +1,9 @@
 "use client";
 import { useId, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, CornerDownRight, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, CornerDownRight, Eye, EyeOff, Plus, Sparkles, Trash2, Type } from "lucide-react";
 import { NAV } from "@/lib/content";
 import { cn, wordCount, type Path } from "@/lib/admin/utils";
+import { ANIM_PRESETS, isEmptyStyle, type BlockStyle } from "@/lib/site/style";
 import { Button } from "@/components/admin/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/admin/ui/card";
 import { Input } from "@/components/admin/ui/input";
@@ -52,22 +53,86 @@ function FieldLabel({
   edited,
   extra,
   locked,
+  format,
 }: {
   htmlFor?: string;
   label: string;
   edited?: boolean;
   extra?: React.ReactNode;
   locked?: boolean;
+  /** Path of a text field: shows its design badge and the Format button. */
+  format?: { path: Path; multiline: boolean };
 }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <Label htmlFor={htmlFor} className="flex items-center gap-1.5 text-[13px]">
+      <Label htmlFor={htmlFor} className="flex min-w-0 items-center gap-1.5 text-[13px]">
         {label}
         {edited && <span className="rounded-full bg-amber-100 px-1.5 text-[10px] font-medium leading-4 text-amber-700">Edited</span>}
         {locked && <LockChip label="Not in your plan" />}
+        {format && <StyleBadge path={format.path} />}
       </Label>
-      {extra && <span className="text-[11px] text-muted-foreground tabular">{extra}</span>}
+      <span className="flex shrink-0 items-center gap-2">
+        {extra && <span className="text-[11px] text-muted-foreground tabular">{extra}</span>}
+        {format && <FormatButton path={format.path} label={label} multiline={format.multiline} />}
+      </span>
     </div>
+  );
+}
+
+/** What a field's design override changes, in a few words. */
+function describeStyle(s: BlockStyle): string {
+  const parts: string[] = [];
+  if (s.html) parts.push("formatted");
+  if (s.tag) parts.push(`<${s.tag}>`);
+  if (s.anim) parts.push(ANIM_PRESETS.find((p) => p.id === s.anim!.preset)?.label.toLowerCase() ?? "animated");
+  if (s.css) parts.push("CSS");
+  return parts.join(" · ");
+}
+
+function StyleBadge({ path }: { path: Path }) {
+  const { getStyle } = useEditor();
+  const style = getStyle(path);
+  if (isEmptyStyle(style)) return null;
+  return (
+    <span title={style!.template ? `Template: ${style!.template}` : undefined} className="inline-flex items-center gap-1 truncate rounded-full bg-primary-soft px-1.5 text-[10px] font-medium leading-4 text-brand-strong">
+      <Sparkles className="size-2.5" /> {describeStyle(style!)}
+    </span>
+  );
+}
+
+/** Opens the format panel (rich text, tag, animation, CSS, templates) for a field. */
+export function FormatButton({ path, label, multiline, compact = false }: { path: Path; label: string; multiline: boolean; compact?: boolean }) {
+  const { openBlock, isLocked } = useEditor();
+  if (isLocked(path)) return null;
+  return (
+    <Tooltip content="Format: rich text, tag, animation, CSS">
+      <Button
+        type="button"
+        size={compact ? "icon-sm" : "sm"}
+        variant="ghost"
+        className={cn("text-muted-foreground hover:text-foreground", !compact && "h-6 gap-1 px-1.5 text-[11px]")}
+        onClick={() => openBlock({ path, label, multiline })}
+        aria-label={`Format ${label}`}
+      >
+        <Type className="size-3.5" />
+        {!compact && "Format"}
+      </Button>
+    </Tooltip>
+  );
+}
+
+/** Formatted text can't be edited in a plain input: show it, and open the panel on click. */
+function RichPreview({ path, label, multiline, html }: { path: Path; label: string; multiline: boolean; html: string }) {
+  const { openBlock } = useEditor();
+  return (
+    <button
+      type="button"
+      onClick={() => openBlock({ path, label, multiline })}
+      className="fg-rich block w-full rounded-md border border-input bg-zinc-50/60 px-3 py-2 text-left text-sm leading-relaxed hover:border-zinc-300"
+      title="Formatted text: click to edit"
+    >
+      <span dangerouslySetInnerHTML={{ __html: html }} />
+    </button>
   );
 }
 
@@ -92,13 +157,19 @@ export function TextField({
   className?: string;
   type?: "text" | "email" | "tel" | "url";
 }) {
-  const { get, update, isEdited, isLocked } = useEditor();
+  const { get, update, isEdited, isLocked, getStyle } = useEditor();
   const id = useId();
   const value = String(get(path) ?? "");
   const locked = isLocked(path);
+  const html = getStyle(path)?.html;
+  // Emails, phone numbers and links are used as values, not shown as styled copy.
+  const formattable = type === "text";
   return (
     <div className={cn("space-y-1.5", className)}>
-      <FieldLabel htmlFor={id} label={label} edited={isEdited(path)} locked={locked} />
+      <FieldLabel htmlFor={id} label={label} edited={isEdited(path)} locked={locked} format={formattable ? { path, multiline: false } : undefined} />
+      {html && formattable ? (
+        <RichPreview path={path} label={label} multiline={false} html={html} />
+      ) : (
       <Input
         id={id}
         type={type}
@@ -108,6 +179,7 @@ export function TextField({
         onChange={(e) => update(path, e.target.value)}
         className="h-10 bg-zinc-50/60"
       />
+      )}
       <Hint>{hint}</Hint>
     </div>
   );
@@ -126,21 +198,26 @@ export function TextAreaField({
   rows?: number;
   className?: string;
 }) {
-  const { get, update, isEdited, isLocked } = useEditor();
+  const { get, update, isEdited, isLocked, getStyle } = useEditor();
   const id = useId();
   const value = String(get(path) ?? "");
   const locked = isLocked(path);
+  const html = getStyle(path)?.html;
   return (
     <div className={cn("space-y-1.5", className)}>
-      <FieldLabel htmlFor={id} label={label} edited={isEdited(path)} extra={`${wordCount(value)} words`} locked={locked} />
-      <Textarea
-        id={id}
-        rows={rows}
-        value={value}
-        disabled={locked}
-        onChange={(e) => update(path, e.target.value)}
-        className="bg-zinc-50/60 leading-relaxed"
-      />
+      <FieldLabel htmlFor={id} label={label} edited={isEdited(path)} extra={`${wordCount(value)} words`} locked={locked} format={{ path, multiline: true }} />
+      {html ? (
+        <RichPreview path={path} label={label} multiline html={html} />
+      ) : (
+        <Textarea
+          id={id}
+          rows={rows}
+          value={value}
+          disabled={locked}
+          onChange={(e) => update(path, e.target.value)}
+          className="bg-zinc-50/60 leading-relaxed"
+        />
+      )}
       <Hint>{hint}</Hint>
     </div>
   );
@@ -266,8 +343,9 @@ function RowActions({
 }
 
 function useList<T>(path: Path) {
-  const { get, update } = useEditor();
+  const { get, update, reorderStyles } = useEditor();
   const items = (get(path) as T[] | undefined) ?? [];
+  const indexes = items.map((_, i) => i);
   return {
     items,
     set: (next: T[]) => update(path, next),
@@ -276,8 +354,16 @@ function useList<T>(path: Path) {
       const [x] = next.splice(from, 1);
       next.splice(to, 0, x);
       update(path, next);
+      // Designs follow their item.
+      const order = [...indexes];
+      const [o] = order.splice(from, 1);
+      order.splice(to, 0, o);
+      reorderStyles(path, order);
     },
-    remove: (i: number) => update(path, items.filter((_, j) => j !== i)),
+    remove: (i: number) => {
+      update(path, items.filter((_, j) => j !== i));
+      reorderStyles(path, indexes.filter((j) => j !== i));
+    },
     add: (item: T) => update(path, [...items, item]),
   };
 }
@@ -306,7 +392,7 @@ export function StringListField({
   pinned?: boolean;
   addLabel?: string;
 }) {
-  const { isEdited } = useEditor();
+  const { isEdited, getStyle } = useEditor();
   const list = useList<string>(path);
   return (
     <div className="space-y-2">
@@ -315,7 +401,11 @@ export function StringListField({
         {list.items.map((item, i) => (
           <li key={i} className="flex items-start gap-2">
             <span className="mt-2.5 w-5 shrink-0 text-right text-[12px] text-muted-foreground tabular">{i + 1}.</span>
-            {multiline ? (
+            {getStyle([...path, i])?.html ? (
+              <div className="min-w-0 flex-1">
+                <RichPreview path={[...path, i]} label={`${itemLabel} ${i + 1}`} multiline={multiline} html={getStyle([...path, i])!.html!} />
+              </div>
+            ) : multiline ? (
               <Textarea
                 aria-label={`${itemLabel} ${i + 1}`}
                 rows={2}
@@ -331,7 +421,8 @@ export function StringListField({
                 className="h-10 flex-1 bg-zinc-50/60"
               />
             )}
-            <div className="mt-1">
+            <div className="mt-1 flex items-center">
+              <FormatButton path={[...path, i]} label={`${itemLabel} ${i + 1}`} multiline={multiline} compact />
               <RowActions index={i} count={list.items.length} onMove={list.move} onRemove={list.remove} canRemove={!fixed && !pinned} canMove={!pinned} />
             </div>
           </li>

@@ -1,7 +1,9 @@
 "use client";
 
 import { Fragment, useRef, useState } from "react";
-import { FRAGMENTS, NERC } from "@/lib/content";
+import { replacesMarkup } from "@/lib/site/style";
+import { Block } from "../content/block";
+import { useBlockStyle, useContent } from "../content/content-provider";
 import { gsap, ScrollTrigger, useGSAP, MQ } from "../motion/gsap";
 import { scrollToTarget } from "../motion/smooth-scroll";
 import { cx } from "../ui/primitives";
@@ -9,12 +11,7 @@ import { Callouts } from "./callouts";
 import { PointCloud, type PointCloudHandle } from "./point-cloud";
 import { SHAPES } from "./shapes";
 
-/** Short titles for the four BAL-007-1 requirements (NERC.requirements.steps). */
-const STEPS = NERC.requirements.steps.map((s) => s.title);
-/** Each shape's callouts, with their labels from the content (positions stay in shapes.ts). */
-const CALLOUTS = SHAPES.map((shape, i) =>
-  shape.callouts.map((c, k) => ({ ...c, label: NERC.requirements.steps[i]?.callouts[k] ?? c.label })),
-);
+const REQ = ["nerc", "requirements"] as const;
 
 /** Scroll distance (viewport heights) the story stays pinned for. */
 const PIN_VH = 4.6;
@@ -48,7 +45,45 @@ function MaskedWords({ text, attr }: { text: string; attr: string }) {
  * 4. Closing line rises in, holds, releases.
  * Static stacked layout without JS / under reduced motion.
  */
+/**
+ * Rise-in text the admin restyled (a design override replaced the words): one
+ * masked element carrying the section's word attribute, so it still rises in
+ * and rolls out with the story. Unstyled, it's the usual masked words.
+ */
+function MaskedBlock({
+  path,
+  attr,
+  text,
+}: {
+  path: readonly (string | number)[];
+  attr: string;
+  text: string;
+}) {
+  const style = useBlockStyle(path.join("."));
+  const block = (
+    <Block path={path} as="span" attrs={{ [attr]: "" }} className="inline-block">
+      <MaskedWords text={text} attr={attr} />
+    </Block>
+  );
+  if (!style || !replacesMarkup(style)) return block;
+  return (
+    <span className="-mb-[0.14em] inline-block overflow-hidden pb-[0.14em] align-bottom">
+      {block}
+    </span>
+  );
+}
+
 export function EraScene() {
+  const { nerc: NERC, fragments: FRAGMENTS } = useContent();
+  /** Short titles for the four BAL-007-1 requirements (NERC.requirements.steps). */
+  const STEPS = NERC.requirements.steps.map((s) => s.title);
+  /** Each shape's callouts, with their labels from the content (positions stay in shapes.ts). */
+  const CALLOUTS = SHAPES.map((shape, i) =>
+    shape.callouts.map((c, k) => ({
+      ...c,
+      label: NERC.requirements.steps[i]?.callouts[k] ?? c.label,
+    })),
+  );
   const ref = useRef<HTMLElement>(null);
   const cloudRef = useRef<PointCloudHandle>(null);
   const jumpRef = useRef<(i: number) => void>(() => {});
@@ -92,7 +127,9 @@ export function EraScene() {
         const a = Math.min(n - 1, Math.floor(f));
         const b = Math.min(n - 1, a + 1);
         cloudRef.current?.blend(a, b, f - a);
-        callouts.forEach((c, i) => gsap.set(c, { autoAlpha: Math.max(0, 1 - Math.abs(f - i) * 3) }));
+        callouts.forEach((c, i) =>
+          gsap.set(c, { autoAlpha: Math.max(0, 1 - Math.abs(f - i) * 3) }),
+        );
         const active = Math.round(f);
         if (active !== lastActive) {
           lastActive = active;
@@ -107,15 +144,39 @@ export function EraScene() {
       const pin = gsap.timeline({ defaults: { ease: "none" } });
       pin
         // heading rolls out; kicker (same heading, small) parks top-left
-        .to(q("[data-heading-word]"), { yPercent: -120, duration: 0.1, stagger: 0.02, ease: "power3.in" }, 0.02)
+        .to(
+          q("[data-heading-word]"),
+          { yPercent: -120, duration: 0.1, stagger: 0.02, ease: "power3.in" },
+          0.02,
+        )
         .to(q("[data-kicker]"), { autoAlpha: 1, y: 0, duration: 0.06 }, 0.1)
         // intro brightens word by word
         .to(q("[data-intro]"), { autoAlpha: 1, duration: 0.04 }, 0.1)
-        .to(q("[data-intro-word]"), { opacity: 1, duration: 0.02, stagger: 0.24 / words(NERC.requirements.intro).length }, 0.14)
-        .to(q("[data-intro]"), { autoAlpha: 0, yPercent: -18, filter: "blur(10px)", duration: 0.08 }, 0.44)
+        .to(
+          q("[data-intro-word]"),
+          {
+            opacity: 1,
+            duration: 0.02,
+            stagger: 0.24 / words(NERC.requirements.intro).length,
+          },
+          0.14,
+        )
+        .to(
+          q("[data-intro]"),
+          { autoAlpha: 0, yPercent: -18, filter: "blur(10px)", duration: 0.08 },
+          0.44,
+        )
         // first requirement slides in, illustration appears
-        .to(q("[data-track]"), { x: 0, duration: 0.14, ease: "power3.out" }, 0.48)
-        .to(q("[data-visual]"), { autoAlpha: 1, scale: 1, duration: 0.12, ease: "power3.out" }, 0.5)
+        .to(
+          q("[data-track]"),
+          { x: 0, duration: 0.14, ease: "power3.out" },
+          0.48,
+        )
+        .to(
+          q("[data-visual]"),
+          { autoAlpha: 1, scale: 1, duration: 0.12, ease: "power3.out" },
+          0.5,
+        )
         .to(q("[data-steps]"), { autoAlpha: 1, y: 0, duration: 0.06 }, 0.54)
         .addLabel("step0", 0.64);
 
@@ -124,8 +185,21 @@ export function EraScene() {
       for (let i = 1; i < n; i++) {
         t += 0.16;
         pin
-          .to(q("[data-track]"), { x: () => -i * W(), duration: 0.24, ease: "power2.inOut" }, t)
-          .to(proxy, { f: i, duration: 0.24, ease: "power2.inOut", onUpdate: renderSteps }, t);
+          .to(
+            q("[data-track]"),
+            { x: () => -i * W(), duration: 0.24, ease: "power2.inOut" },
+            t,
+          )
+          .to(
+            proxy,
+            {
+              f: i,
+              duration: 0.24,
+              ease: "power2.inOut",
+              onUpdate: renderSteps,
+            },
+            t,
+          );
         t += 0.24;
         pin.addLabel(`step${i}`, t);
       }
@@ -133,8 +207,16 @@ export function EraScene() {
 
       // closing line takes over
       pin
-        .to(q("[data-track], [data-visual], [data-steps], [data-kicker]"), { autoAlpha: 0, duration: 0.08 }, t)
-        .to(q("[data-closing-word]"), { yPercent: 0, duration: 0.1, stagger: 0.012, ease: "power3.out" }, t + 0.06)
+        .to(
+          q("[data-track], [data-visual], [data-steps], [data-kicker]"),
+          { autoAlpha: 0, duration: 0.08 },
+          t,
+        )
+        .to(
+          q("[data-closing-word]"),
+          { yPercent: 0, duration: 0.1, stagger: 0.012, ease: "power3.out" },
+          t + 0.06,
+        )
         // hold the finished scene (the next section's arc rises over the end of the pin)
         .to({}, { duration: 0.36 });
 
@@ -151,7 +233,16 @@ export function EraScene() {
         },
       });
       master
-        .to(q("[data-heading-word]"), { yPercent: 0, duration: approach * 0.85, stagger: approach * 0.05, ease: "power3.out" }, 0)
+        .to(
+          q("[data-heading-word]"),
+          {
+            yPercent: 0,
+            duration: approach * 0.85,
+            stagger: approach * 0.05,
+            ease: "power3.out",
+          },
+          0,
+        )
         .add(pin, approach);
 
       ScrollTrigger.create({
@@ -169,7 +260,9 @@ export function EraScene() {
         const st = master.scrollTrigger;
         if (!st) return;
         const time = approach + pin.labels[`step${i}`];
-        scrollToTarget(st.start + (time / master.duration()) * (st.end - st.start));
+        scrollToTarget(
+          st.start + (time / master.duration()) * (st.end - st.start),
+        );
       };
 
       ScrollTrigger.sort();
@@ -193,28 +286,72 @@ export function EraScene() {
         className="surface-dark arc-prev relative z-10 overflow-clip bg-carbon px-5 pt-24 md:px-10 md:pt-32"
       >
         <div className="mx-auto max-w-[1600px]">
-          <h2 id="era-title" className="font-condensed text-[clamp(2.5rem,6vw,6rem)] leading-[0.9] uppercase">
-            {NERC.requirements.heading}
-          </h2>
-          <p className="mt-6 max-w-[58ch] text-lg leading-relaxed text-muted">{NERC.requirements.intro}</p>
+          <Block
+            path={[...REQ, "heading"]}
+            as="h2"
+            attrs={{ id: "era-title" }}
+            className="font-condensed text-[clamp(2.5rem,6vw,6rem)] leading-[0.9] uppercase"
+          >
+            <h2
+              id="era-title"
+              className="font-condensed text-[clamp(2.5rem,6vw,6rem)] leading-[0.9] uppercase"
+            >
+              {NERC.requirements.heading}
+            </h2>
+          </Block>
+          <Block
+            path={[...REQ, "intro"]}
+            className="mt-6 max-w-[58ch] text-lg leading-relaxed text-muted"
+          >
+            <p className="mt-6 max-w-[58ch] text-lg leading-relaxed text-muted">
+              {NERC.requirements.intro}
+            </p>
+          </Block>
         </div>
         <ol className="mx-auto mt-16 max-w-[1600px] space-y-20 md:mt-24">
           {STEPS.map((title, i) => (
-            <li key={title} className="grid gap-10 border-t border-line pt-10 md:grid-cols-2 md:gap-12">
+            <li
+              key={title}
+              className="grid gap-10 border-t border-line pt-10 md:grid-cols-2 md:gap-12"
+            >
               <div>
-                <h3 className="font-display text-[clamp(3rem,6.4vw,7.5rem)] leading-[0.9]">{title}</h3>
-                <p className="mt-6 max-w-[40ch] text-lg leading-relaxed text-paper/80">{reqs[i]}</p>
+                <Block
+                  path={[...REQ, "steps", i, "title"]}
+                  as="h3"
+                  className="font-display text-[clamp(3rem,6.4vw,7.5rem)] leading-[0.9]"
+                >
+                  <h3 className="font-display text-[clamp(3rem,6.4vw,7.5rem)] leading-[0.9]">
+                    {title}
+                  </h3>
+                </Block>
+                <Block
+                  path={[...REQ, "accountFor", i]}
+                  className="mt-6 max-w-[40ch] text-lg leading-relaxed text-paper/80"
+                >
+                  <p className="mt-6 max-w-[40ch] text-lg leading-relaxed text-paper/80">
+                    {reqs[i]}
+                  </p>
+                </Block>
               </div>
               <div className="relative mx-auto aspect-square w-full max-w-[460px]">
-                <PointCloud mode="static" initial={i} className="absolute inset-0 size-full" />
+                <PointCloud
+                  mode="static"
+                  initial={i}
+                  className="absolute inset-0 size-full"
+                />
                 <Callouts items={CALLOUTS[i]} />
               </div>
             </li>
           ))}
         </ol>
-        <p className="font-display mx-auto mt-28 max-w-[22ch] text-center text-[clamp(2.25rem,6vw,7rem)] leading-[0.98] md:mt-40">
-          {FRAGMENTS.eeaForecast}
-        </p>
+        <Block
+          path={["fragments", "eeaForecast"]}
+          className="font-display mx-auto mt-28 max-w-[22ch] text-center text-[clamp(2.25rem,6vw,7rem)] leading-[0.98] md:mt-40"
+        >
+          <p className="font-display mx-auto mt-28 max-w-[22ch] text-center text-[clamp(2.25rem,6vw,7rem)] leading-[0.98] md:mt-40">
+            {FRAGMENTS.eeaForecast}
+          </p>
+        </Block>
       </section>
     );
   }
@@ -236,15 +373,28 @@ export function EraScene() {
             id="era-title"
             className="font-condensed max-w-[12ch] text-[clamp(3.25rem,10.5vw,12rem)] leading-[0.88] uppercase"
           >
-            <MaskedWords text={NERC.requirements.heading} attr="data-heading-word" />
+            <MaskedBlock
+              path={[...REQ, "heading"]}
+              text={NERC.requirements.heading}
+              attr="data-heading-word"
+            />
           </h2>
         </div>
 
         {/* Kicker: the same heading, parked small top-left for context */}
-        <div aria-hidden data-kicker className="absolute top-24 left-5 z-10 md:top-28 md:left-10">
-          <p className="font-condensed text-[clamp(1.25rem,1.8vw,1.75rem)] leading-none uppercase">
-            {NERC.requirements.heading}
-          </p>
+        <div
+          aria-hidden
+          data-kicker
+          className="absolute top-24 left-5 z-10 md:top-28 md:left-10"
+        >
+          <Block
+            path={[...REQ, "heading"]}
+            className="font-condensed text-[clamp(1.25rem,1.8vw,1.75rem)] leading-none uppercase"
+          >
+            <p className="font-condensed text-[clamp(1.25rem,1.8vw,1.75rem)] leading-none uppercase">
+              {NERC.requirements.heading}
+            </p>
+          </Block>
           <span className="mt-3 block h-[2px] w-14 bg-fern" />
         </div>
 
@@ -253,23 +403,48 @@ export function EraScene() {
           data-intro
           className="pointer-events-none absolute inset-x-5 top-1/2 -translate-y-1/2 md:inset-x-10 lg:right-auto lg:w-[60vw]"
         >
-          <p className="font-display text-[clamp(1.6rem,3.4vw,3.6rem)] leading-[1.12] text-paper">
-            {words(NERC.requirements.intro).map((w, i) => (
-              <Fragment key={i}>
-                {i > 0 && " "}
-                <span data-intro-word>{w}</span>
-              </Fragment>
-            ))}
-          </p>
+          <Block
+            path={[...REQ, "intro"]}
+            attrs={{ "data-intro-word": "" }}
+            className="font-display text-[clamp(1.6rem,3.4vw,3.6rem)] leading-[1.12] text-paper"
+          >
+            <p className="font-display text-[clamp(1.6rem,3.4vw,3.6rem)] leading-[1.12] text-paper">
+              {words(NERC.requirements.intro).map((w, i) => (
+                <Fragment key={i}>
+                  {i > 0 && " "}
+                  <span data-intro-word>{w}</span>
+                </Fragment>
+              ))}
+            </p>
+          </Block>
         </div>
 
         {/* 3. Requirements: a horizontal track of full-width panels */}
-        <div data-track className="absolute inset-y-0 left-0 flex" style={{ width: `${STEPS.length * 100}vw` }}>
+        <div
+          data-track
+          className="absolute inset-y-0 left-0 flex"
+          style={{ width: `${STEPS.length * 100}vw` }}
+        >
           {STEPS.map((title, i) => (
             <div key={title} className="relative h-full w-screen">
               <div className="absolute inset-x-5 bottom-[16%] md:inset-x-10 lg:top-1/2 lg:right-auto lg:bottom-auto lg:w-[42vw] lg:-translate-y-[30%]">
-                <h3 className="font-display text-[clamp(2.5rem,8vw,9.5rem)] leading-[0.92]">{title}</h3>
-                <p className="mt-3 max-w-[34ch] text-base leading-relaxed text-paper/80 md:mt-5 md:text-xl">{reqs[i]}</p>
+                <Block
+                  path={[...REQ, "steps", i, "title"]}
+                  as="h3"
+                  className="font-display text-[clamp(2.5rem,8vw,9.5rem)] leading-[0.92]"
+                >
+                  <h3 className="font-display text-[clamp(2.5rem,8vw,9.5rem)] leading-[0.92]">
+                    {title}
+                  </h3>
+                </Block>
+                <Block
+                  path={[...REQ, "accountFor", i]}
+                  className="mt-3 max-w-[34ch] text-base leading-relaxed text-paper/80 md:mt-5 md:text-xl"
+                >
+                  <p className="mt-3 max-w-[34ch] text-base leading-relaxed text-paper/80 md:mt-5 md:text-xl">
+                    {reqs[i]}
+                  </p>
+                </Block>
               </div>
             </div>
           ))}
@@ -280,7 +455,12 @@ export function EraScene() {
             left over, so its labels never reach the kicker or the step text. */}
         <div className="pointer-events-none absolute top-[9.5rem] left-1/2 aspect-square w-[min(74vw,calc(100svh-440px))] -translate-x-1/2 lg:top-1/2 lg:right-10 lg:left-auto lg:w-[min(40vw,62vh)] lg:translate-x-0 lg:-translate-y-[46%]">
           <div data-visual className="absolute inset-0">
-            <PointCloud ref={cloudRef} mode="morph" initial={0} className="absolute inset-0 size-full" />
+            <PointCloud
+              ref={cloudRef}
+              mode="morph"
+              initial={0}
+              className="absolute inset-0 size-full"
+            />
             {SHAPES.map((shape) => (
               <div key={shape.key} data-callouts className="absolute inset-0">
                 <Callouts items={shape.callouts} />
@@ -290,7 +470,10 @@ export function EraScene() {
         </div>
 
         {/* Step row: words only, current one underlined; click to jump */}
-        <nav aria-label="BAL-007-1 requirements" className="absolute inset-x-0 bottom-6 z-20 flex justify-center px-5 md:bottom-8">
+        <nav
+          aria-label="BAL-007-1 requirements"
+          className="absolute inset-x-0 bottom-6 z-20 flex justify-center px-5 md:bottom-8"
+        >
           <ul data-steps className="flex gap-5 md:gap-10">
             {STEPS.map((title, i) => (
               <li key={title}>
@@ -304,7 +487,9 @@ export function EraScene() {
                     "aria-[current=step]:text-paper aria-[current=step]:after:scale-x-100",
                   )}
                 >
-                  {title}
+                  <Block path={[...REQ, "steps", i, "title"]} as="span">
+                    {title}
+                  </Block>
                 </button>
               </li>
             ))}
@@ -314,7 +499,11 @@ export function EraScene() {
         {/* 4. Closing line */}
         <div className="pointer-events-none absolute inset-0 grid place-items-center px-5 text-center md:px-10">
           <p className="font-display max-w-[20ch] text-[clamp(2.25rem,6vw,7rem)] leading-[1]">
-            <MaskedWords text={FRAGMENTS.eeaForecast} attr="data-closing-word" />
+            <MaskedBlock
+              path={["fragments", "eeaForecast"]}
+              text={FRAGMENTS.eeaForecast}
+              attr="data-closing-word"
+            />
           </p>
         </div>
       </div>

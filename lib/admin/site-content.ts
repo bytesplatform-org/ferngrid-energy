@@ -46,7 +46,7 @@ export type MediaItem = {
   usage: string;
   src: string;
   alt: string;
-  /** Set when a replacement was chosen in the demo (the file itself isn't uploaded). */
+  /** A media-library image (https URL, with a #WxH size fragment) used instead of `src`. */
   replacement?: string;
 };
 

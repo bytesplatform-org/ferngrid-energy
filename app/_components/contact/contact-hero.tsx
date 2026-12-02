@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import { useRef } from "react";
-import { CONTACT, SITE } from "@/lib/content";
+import { Block } from "../content/block";
+import { useContent } from "../content/content-provider";
+import { useMediaImage } from "../content/media";
 import { gsap, useGSAP, MQ } from "../motion/gsap";
 import { introPending, onIntro } from "../motion/intro";
 import banner from "@/public/images/home-banner.webp";
@@ -16,6 +18,12 @@ const DRIFT = 22;
  * the form.)
  */
 export function ContactHero() {
+  const { contact: CONTACT, site: SITE } = useContent();
+  const bannerImg = useMediaImage(
+    "contactBanner",
+    banner,
+    "Wind turbines along a snow-covered ridge under a heavy grey sky",
+  );
   const ref = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -65,11 +73,20 @@ export function ContactHero() {
         gsap
           .timeline({
             defaults: { ease: "none" },
-            scrollTrigger: { trigger: section, start: "top top", end: "bottom top", scrub: 0.6 },
+            scrollTrigger: {
+              trigger: section,
+              start: "top top",
+              end: "bottom top",
+              scrub: 0.6,
+            },
           })
           .to("[data-ch-img]", { scale: 1.15, duration: 1 }, 0)
           .to("[data-ch-shade]", { opacity: 0.6, duration: 1 }, 0)
-          .to("[data-ch-title]", { yPercent: -30, autoAlpha: 0, duration: 0.8 }, 0)
+          .to(
+            "[data-ch-title]",
+            { yPercent: -30, autoAlpha: 0, duration: 0.8 },
+            0,
+          )
           .to("[data-ch-meta]", { autoAlpha: 0, duration: 0.3 }, 0);
 
         return () => unregister?.();
@@ -104,12 +121,11 @@ export function ContactHero() {
         >
           <div data-ch-img className="absolute inset-0">
             <Image
-              src={banner}
-              alt="Wind turbines along a snow-covered ridge under a heavy grey sky"
+              {...bannerImg}
+              alt={bannerImg.alt}
               fill
               preload
               sizes="100vw"
-              placeholder="blur"
               className="photo object-cover object-[50%_40%]"
             />
           </div>
@@ -147,10 +163,20 @@ export function ContactHero() {
 
           {/* Bottom bar */}
           <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 px-5 pb-6 md:gap-8 md:px-10 md:pb-10">
-            <p data-ch-meta className="text-label text-paper/70">
-              {SITE.name}
-            </p>
-            <span data-ch-meta aria-hidden className="h-px flex-1 bg-paper/30" />
+            <Block
+              path={["site", "name"]}
+              attrs={{ "data-ch-meta": "" }}
+              className="text-label text-paper/70"
+            >
+              <p data-ch-meta className="text-label text-paper/70">
+                {SITE.name}
+              </p>
+            </Block>
+            <span
+              data-ch-meta
+              aria-hidden
+              className="h-px flex-1 bg-paper/30"
+            />
             <a
               data-ch-meta
               href={`mailto:${SITE.email}`}

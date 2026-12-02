@@ -4,7 +4,7 @@
  *
  *   node scripts/prepare-assets.mjs
  *
- * Reads from public/client-sent/ (never modified) and writes:
+ * Reads from assets/client-sent/ (never modified) and writes:
  *   public/images/*.webp           optimized greyscale photos
  *   public/images/og.jpg           1200×630 social card
  *   public/images/logo-*.png       logo mark crops + lockup
@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SRC = path.join(ROOT, "public/client-sent");
+const SRC = path.join(ROOT, "assets/client-sent");
 const OUT_IMG = path.join(ROOT, "public/images");
 const OUT_HERO = path.join(ROOT, "public/hero");
 const VIDEO = path.join(ROOT, "public/Drone_rising_over_snowy_ridge_loop.mp4");

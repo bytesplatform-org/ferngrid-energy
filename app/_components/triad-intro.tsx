@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { HOME } from "@/lib/content";
+import { Block } from "./content/block";
+import { useContent } from "./content/content-provider";
 import { ArcSurface } from "./motion/arc-surface";
 import { gsap, ScrollTrigger, useGSAP, MQ } from "./motion/gsap";
 import { cx } from "./ui/primitives";
@@ -15,8 +16,6 @@ const PIN_VH = 2;
 /** Scroll distance (viewport heights) of the approach, from "top 80%" to the pin. */
 const APPROACH_VH = 0.8;
 
-/** The three offerings, stacked (labels, from HOME.triad). */
-export const TRIAD = HOME.triad;
 /** Sized so the three stacked words always fit both the width and the height of the screen. */
 export const TRIAD_FONT = "clamp(3.5rem, min(15vw, 25svh), 16rem)";
 /** Colour of the words that are not highlighted (paper at low opacity). */
@@ -30,6 +29,8 @@ export const TRIAD_DIM = "rgb(248 249 247 / 0.22)";
  * Without JS / under reduced motion: the three words, Software highlighted.
  */
 export function TriadIntro() {
+  /** The three offerings, stacked (labels, from home.triad). */
+  const TRIAD = useContent().home.triad;
   const ref = useRef<HTMLElement>(null);
   const [story, setStory] = useState(false);
 
@@ -126,13 +127,15 @@ export function TriadIntro() {
         <div aria-hidden className="font-condensed uppercase leading-[0.88]" style={{ fontSize: TRIAD_FONT }}>
           {TRIAD.map((w, i) => (
             <p key={w} className="overflow-hidden pb-[0.04em]">
-              <span
-                data-tw={i === 0 ? "lit" : "dim"}
-                className="inline-block"
-                style={!story && i > 0 ? { color: TRIAD_DIM } : undefined}
-              >
-                {w}
-              </span>
+              <Block path={["home", "triad", i]} as="span" className="inline-block" attrs={{ "data-tw": i === 0 ? "lit" : "dim" }}>
+                <span
+                  data-tw={i === 0 ? "lit" : "dim"}
+                  className="inline-block"
+                  style={!story && i > 0 ? { color: TRIAD_DIM } : undefined}
+                >
+                  {w}
+                </span>
+              </Block>
             </p>
           ))}
         </div>

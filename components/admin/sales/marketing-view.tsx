@@ -1,8 +1,9 @@
 "use client";
-import { CalendarCheck, ClipboardCheck, ClipboardList, Copy, Link2, Megaphone } from "lucide-react";
+import { useState } from "react";
+import { CalendarCheck, ClipboardCheck, ClipboardList, Copy, Link2, Megaphone, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { SITE } from "@/lib/content";
-import { SOURCES, WON_STAGES, sum } from "@/lib/admin/sales";
+import { SOURCES, WON_STAGES, sum, type Campaign } from "@/lib/admin/sales";
 import { markQuestionnaireReturned, setBookingStatus } from "@/lib/admin/sales-actions";
 import { cn, daysUntil, formatDate, formatMoney, relativeTime } from "@/lib/admin/utils";
 import { Badge } from "@/components/admin/ui/badge";
@@ -12,11 +13,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Avatar } from "@/components/admin/shared/avatar";
 import { PageHeader } from "@/components/admin/shared/page-header";
 import { StatCard } from "@/components/admin/shared/stat-card";
+import { CampaignDialog } from "./dialogs";
 import { usePanels, useSales } from "./shared";
 
 export function MarketingView() {
   const sales = useSales();
   const { openAccount } = usePanels();
+  // The campaign being edited: "new", a campaign, or null when the dialog is closed.
+  const [editing, setEditing] = useState<Campaign | "new" | null>(null);
   const q = sales.questionnaires;
   const returned = q.filter((x) => x.returnedAt);
   const consulted = new Set(sales.bookings.filter((b) => b.kind === "Consultation" && b.status === "held").map((b) => b.accountId));
@@ -151,6 +155,13 @@ export function MarketingView() {
               </TableRow>
             </TableHeader>
             <TableBody>
+              {!bookings.length && (
+                <TableRow>
+                  <TableCell colSpan={4} className="py-6 text-center text-[13px] text-muted-foreground">
+                    No consultations or demos booked yet.
+                  </TableCell>
+                </TableRow>
+              )}
               {bookings.map((b) => {
                 const a = sales.accounts.find((x) => x.id === b.accountId);
                 const c = sales.contacts.find((x) => x.id === b.contactId);
@@ -228,7 +239,7 @@ export function MarketingView() {
                   );
                 })
             ) : (
-              <li className="text-[13px] text-muted-foreground">Every questionnaire has come back.</li>
+              <li className="text-[13px] text-muted-foreground">{q.length ? "Every questionnaire has come back." : "No questionnaires sent yet."}</li>
             )}
           </ul>
         </Card>
@@ -238,8 +249,11 @@ export function MarketingView() {
         <CardHeader>
           <div>
             <CardTitle>Campaigns</CardTitle>
-            <CardDescription>Contact-form enquiries are tagged with the campaign that brought them</CardDescription>
+            <CardDescription>Reach, clicks, enquiries and deals for each campaign. Click one to update its numbers.</CardDescription>
           </div>
+          <Button size="sm" variant="outline" onClick={() => setEditing("new")}>
+            <Plus /> New campaign
+          </Button>
         </CardHeader>
         <Table>
           <TableHeader>
@@ -254,8 +268,15 @@ export function MarketingView() {
             </TableRow>
           </TableHeader>
           <TableBody>
+            {!sales.campaigns.length && (
+              <TableRow>
+                <TableCell colSpan={7} className="py-8 text-center text-[13px] text-muted-foreground">
+                  No campaigns yet. Add one to track how each channel brings in enquiries and deals.
+                </TableCell>
+              </TableRow>
+            )}
             {sales.campaigns.map((c) => (
-              <TableRow key={c.id}>
+              <TableRow key={c.id} className="cursor-pointer" onClick={() => setEditing(c)}>
                 <TableCell>
                   <div className="flex items-center gap-2.5">
                     <span className="flex size-8 items-center justify-center rounded-lg bg-primary-soft text-brand-strong">
@@ -277,6 +298,14 @@ export function MarketingView() {
           </TableBody>
         </Table>
       </Card>
+      {editing && (
+        <CampaignDialog
+          key={editing === "new" ? "new" : editing.id}
+          open
+          onOpenChange={(o) => !o && setEditing(null)}
+          campaign={editing === "new" ? undefined : editing}
+        />
+      )}
     </div>
   );
 }

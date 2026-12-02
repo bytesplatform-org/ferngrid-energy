@@ -1,24 +1,27 @@
 "use client";
 import { useState } from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { useHydrated } from "@/lib/admin/store";
+import { initSales, useHydrated } from "@/lib/admin/store";
 import { cn } from "@/lib/admin/utils";
 import { TooltipProvider } from "@/components/admin/ui/tooltip";
 import { PageSkeleton } from "@/components/admin/shared/page-skeleton";
 import { SalesPanels } from "@/components/admin/sales/panels";
 import { Header } from "./header";
+import { AdminSessionProvider, type AdminSession } from "./session-context";
 import { Sidebar } from "./sidebar";
 
 /** Frame for every /admin page: dark sidebar on the left, rounded white workspace on the right. */
-export function AdminShell({ children }: { children: React.ReactNode }) {
+export function AdminShell({ children, session }: { children: React.ReactNode; session: AdminSession }) {
   const hydrated = useHydrated();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
-  // Demo data lives in localStorage, so render it only once in the browser.
+  // The sales store starts from the records the layout loaded (browser only).
+  initSales(session.email, session.sales);
   if (!hydrated) return <ShellFallback />;
 
   return (
+    <AdminSessionProvider value={session}>
     <TooltipProvider>
       <div className="flex min-h-screen bg-frame">
         <div className="fixed inset-y-0 left-0 z-40 hidden lg:block">
@@ -44,6 +47,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
     </TooltipProvider>
+    </AdminSessionProvider>
   );
 }
 

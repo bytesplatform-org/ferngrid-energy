@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { areaLocked } from "@/lib/admin/plans";
 import { CONTENT_PAGES } from "@/lib/admin/site-content";
-import { useAdmin } from "@/lib/admin/store";
+import { SITE } from "@/lib/content";
 import { LockedPanel, usePlan } from "./plan";
 
 const COPY = {
@@ -24,7 +24,6 @@ const COPY = {
 /** Shows the feature on plans that include it, and a locked panel on plans that don't. */
 export function PlanGate({ area, children }: { area: keyof typeof COPY; children: React.ReactNode }) {
   const plan = usePlan();
-  const { content } = useAdmin();
   if (!areaLocked(plan, area)) return <>{children}</>;
   const copy = COPY[area];
   return (
@@ -33,7 +32,7 @@ export function PlanGate({ area, children }: { area: keyof typeof COPY; children
         {area === "enquiries" ? (
           <>
             On your plan, enquiries from the contact form arrive by email at{" "}
-            <span className="font-medium text-foreground">{content.site.email}</span>. The inbox, with status tracking, search and CSV export, comes with
+            <span className="font-medium text-foreground">{SITE.email}</span>. The inbox, with status tracking, search and CSV export, comes with
             Platinum.
           </>
         ) : (

@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import { Fragment, useRef, useState } from "react";
-import { ABOUT, ABOUT_FRAGMENTS } from "@/lib/content";
+import { Block } from "../content/block";
+import { useContent } from "../content/content-provider";
+import { useMediaImage } from "../content/media";
 import { ArcSurface } from "../motion/arc-surface";
 import { gsap, ScrollTrigger, SplitText, useGSAP, MQ } from "../motion/gsap";
 import { cx, markWords, splitPhrases } from "../ui/primitives";
@@ -18,16 +20,16 @@ const COVER_VH = 1;
 /** Scroll distance (viewport heights) of the approach, from "top 80%" to the pin. */
 const APPROACH_VH = 0.8;
 
-const { heading } = ABOUT.trust;
-/** The paragraph cut around its underlined phrases (ABOUT.trust.underlines). */
-const BODY = splitPhrases(ABOUT.trust.body, ABOUT.trust.underlines);
-/** The heading as words, ABOUT.trust.highlights in fern. */
-const HEADING = markWords(heading, ABOUT.trust.highlights);
-
-function Body({ emph }: { emph?: boolean }) {
+function Body({
+  runs,
+  emph,
+}: {
+  runs: ReturnType<typeof splitPhrases>;
+  emph?: boolean;
+}) {
   return (
     <>
-      {BODY.map((run, i) =>
+      {runs.map((run, i) =>
         run.hit ? (
           <span
             key={i}
@@ -57,6 +59,15 @@ function Body({ emph }: { emph?: boolean }) {
  * Static layout without JS / under reduced motion.
  */
 export function TrustStory() {
+  const { about: ABOUT, aboutFragments: ABOUT_FRAGMENTS } = useContent();
+  const { heading } = ABOUT.trust;
+  /** The paragraph cut around its underlined phrases (ABOUT.trust.underlines). */
+  const BODY = splitPhrases(ABOUT.trust.body, ABOUT.trust.underlines);
+  /** The heading as words, ABOUT.trust.highlights in fern. */
+  const HEADING = markWords(heading, ABOUT.trust.highlights);
+  const towerAlt =
+    "Looking up at a transmission tower with power lines converging overhead";
+  const tower = useMediaImage("aboutTrust", towerImg, towerAlt);
   const ref = useRef<HTMLElement>(null);
   const [story, setStory] = useState(false);
 
@@ -255,23 +266,36 @@ export function TrustStory() {
         <div className="mx-auto grid max-w-[1400px] gap-10 lg:grid-cols-12">
           <div className="relative aspect-[4/5] overflow-hidden rounded-[18px] lg:col-span-5">
             <Image
-              src={towerImg}
-              alt="Looking up at a transmission tower with power lines converging overhead"
+              {...tower}
+              alt={tower.alt}
+              placeholder="empty"
               fill
               sizes="(min-width: 1024px) 40vw, 100vw"
               className="photo object-cover"
             />
           </div>
           <div className="lg:col-span-6 lg:col-start-7 lg:self-center">
-            <h2
-              id="trust-title"
+            <Block
+              path={["about", "trust", "heading"]}
+              as="h2"
+              attrs={{ id: "trust-title" }}
               className="font-condensed text-condensed-xl uppercase"
             >
-              {heading}
-            </h2>
-            <p className="mt-6 text-base leading-relaxed text-paper/80 md:text-lg">
-              <Body />
-            </p>
+              <h2
+                id="trust-title"
+                className="font-condensed text-condensed-xl uppercase"
+              >
+                {heading}
+              </h2>
+            </Block>
+            <Block
+              path={["about", "trust", "body"]}
+              className="mt-6 text-base leading-relaxed text-paper/80 md:text-lg"
+            >
+              <p className="mt-6 text-base leading-relaxed text-paper/80 md:text-lg">
+                <Body runs={BODY} />
+              </p>
+            </Block>
           </div>
         </div>
       ) : (
@@ -288,11 +312,10 @@ export function TrustStory() {
             <div data-media className="absolute inset-0 overflow-hidden">
               <div data-media-img className="absolute inset-0">
                 <Image
-                  src={towerImg}
-                  alt="Looking up at a transmission tower with power lines converging overhead"
+                  {...tower}
+                  alt={tower.alt}
                   fill
                   sizes="100vw"
-                  placeholder="blur"
                   className="photo object-cover object-[50%_35%]"
                 />
               </div>
@@ -313,24 +336,26 @@ export function TrustStory() {
               aria-hidden
               className="absolute inset-0 flex items-center justify-center px-5 text-center"
             >
-              <p className="font-condensed text-[clamp(3.2rem,11vw,12rem)] leading-[0.86] text-paper uppercase">
-                {HEADING.map(({ w, hi }, i) => (
-                  <Fragment key={i}>
-                    {i > 0 && " "}
-                    <span className="inline-block overflow-hidden pb-[0.04em] align-bottom">
-                      <span
-                        data-big-word
-                        className={cx(
-                          "inline-block",
-                          hi && "text-fern",
-                        )}
-                      >
-                        {w}
+              <Block
+                path={["about", "trust", "heading"]}
+                className="font-condensed text-[clamp(3.2rem,11vw,12rem)] leading-[0.86] text-paper uppercase"
+              >
+                <p className="font-condensed text-[clamp(3.2rem,11vw,12rem)] leading-[0.86] text-paper uppercase">
+                  {HEADING.map(({ w, hi }, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && " "}
+                      <span className="inline-block overflow-hidden pb-[0.04em] align-bottom">
+                        <span
+                          data-big-word
+                          className={cx("inline-block", hi && "text-fern")}
+                        >
+                          {w}
+                        </span>
                       </span>
-                    </span>
-                  </Fragment>
-                ))}
-              </p>
+                    </Fragment>
+                  ))}
+                </p>
+              </Block>
             </div>
 
             {/* 2. Written. Developed. Tested. */}
@@ -339,13 +364,15 @@ export function TrustStory() {
               aria-hidden
               className="absolute inset-0 flex flex-col items-center justify-center gap-[2svh] px-5 md:flex-row md:gap-[2.4vw]"
             >
-              {ABOUT_FRAGMENTS.verbs.map((v) => (
+              {ABOUT_FRAGMENTS.verbs.map((v, i) => (
                 <span
-                  key={v}
+                  key={i}
                   data-verb
                   className="font-condensed relative text-[clamp(3rem,5.6vw,7rem)] leading-none text-paper uppercase"
                 >
-                  {v}
+                  <Block path={["aboutFragments", "verbs", i]} as="span">
+                    {v}
+                  </Block>
                   <span
                     data-verb-rule
                     className="absolute inset-x-0 -bottom-[0.08em] block h-[0.06em] origin-left bg-fern"
@@ -356,38 +383,48 @@ export function TrustStory() {
 
             {/* 3. The paragraph */}
             <div className="absolute inset-0 flex flex-col justify-center px-5 pt-16 md:px-10 lg:w-[62%]">
-              <h2
-                id="trust-title"
+              <Block
+                path={["about", "trust", "heading"]}
+                as="h2"
+                attrs={{ id: "trust-title" }}
                 className="font-condensed text-[clamp(2.2rem,4.6vw,5rem)] leading-[0.9] text-paper uppercase"
               >
-                {HEADING.map(({ w, hi }, i) => (
-                  <Fragment key={i}>
-                    {i > 0 && " "}
-                    <span className="inline-block overflow-hidden pb-[0.05em] align-bottom">
-                      <span
-                        data-small-word
-                        className={cx(
-                          "inline-block",
-                          hi && "text-fern",
-                        )}
-                      >
-                        {w}
+                <h2
+                  id="trust-title"
+                  className="font-condensed text-[clamp(2.2rem,4.6vw,5rem)] leading-[0.9] text-paper uppercase"
+                >
+                  {HEADING.map(({ w, hi }, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && " "}
+                      <span className="inline-block overflow-hidden pb-[0.05em] align-bottom">
+                        <span
+                          data-small-word
+                          className={cx("inline-block", hi && "text-fern")}
+                        >
+                          {w}
+                        </span>
                       </span>
-                    </span>
-                  </Fragment>
-                ))}
-              </h2>
+                    </Fragment>
+                  ))}
+                </h2>
+              </Block>
               <span
                 data-small-rule
                 aria-hidden
                 className="mt-4 block h-[2px] w-20 origin-left bg-fern md:mt-6"
               />
-              <p
-                data-body
+              <Block
+                path={["about", "trust", "body"]}
+                attrs={{ "data-body": "" }}
                 className="mt-6 max-w-[58ch] text-[15px] leading-relaxed text-paper/85 md:mt-8 md:text-[clamp(1rem,1.3vw,1.3rem)]"
               >
-                <Body emph />
-              </p>
+                <p
+                  data-body
+                  className="mt-6 max-w-[58ch] text-[15px] leading-relaxed text-paper/85 md:mt-8 md:text-[clamp(1rem,1.3vw,1.3rem)]"
+                >
+                  <Body runs={BODY} emph />
+                </p>
+              </Block>
             </div>
           </div>
         </div>
