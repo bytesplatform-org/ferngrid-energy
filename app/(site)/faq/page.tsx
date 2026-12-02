@@ -1,21 +1,13 @@
 import type { Metadata } from "next";
-import { FAQ } from "@/lib/content";
 import { getFaq, markdownToText } from "@/lib/faq/public";
 import { faqJsonLd, jsonLdString } from "@/lib/articles/jsonld";
-import { pageMetadata } from "@/lib/seo/public";
+import { pageMetadata } from "@/lib/seo";
 import { FaqAnswer } from "@/app/_components/faq/faq-answer";
 import { FaqHero } from "@/app/_components/faq/faq-hero";
 import { FaqList, type FaqListCategory } from "@/app/_components/faq/faq-list";
 import { Footer } from "@/app/_components/footer";
 
-/** Title and description from Page SEO in the admin; the copy in code is the fallback. */
-export function generateMetadata(): Promise<Metadata> {
-  return pageMetadata("/faq", {
-    title: "FAQ",
-    // verbatim: the first answer on the page
-    description: (FAQ.categories[0].items[0].a[0] as { parts: readonly string[] }).parts[0],
-  });
-}
+export const metadata: Metadata = pageMetadata("faq");
 
 /**
  * Questions and answers from the database (edited in the admin under FAQ), or
