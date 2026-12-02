@@ -1,14 +1,10 @@
 import type { Metadata } from "next";
-import { FAQ } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
 import { FaqHero } from "../_components/faq/faq-hero";
 import { FaqList } from "../_components/faq/faq-list";
 import { Footer } from "../_components/footer";
 
-export const metadata: Metadata = {
-  title: "FAQ",
-  // verbatim: the first answer on the page
-  description: (FAQ.categories[0].items[0].a[0] as { parts: readonly string[] }).parts[0],
-};
+export const metadata: Metadata = pageMetadata("faq");
 
 export default function FaqPage() {
   return (

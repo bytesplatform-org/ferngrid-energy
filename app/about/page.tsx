@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
-import { ABOUT } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
 import { AboutHero } from "../_components/about/about-hero";
 import { ExpertiseStory } from "../_components/about/expertise-story";
 import { TrustStory } from "../_components/about/trust-story";
 import { Footer } from "../_components/footer";
 
-export const metadata: Metadata = {
-  title: "About",
-  description: `${ABOUT.expertise.paragraphs[0].split(". ")[0]}.`,
-};
+export const metadata: Metadata = pageMetadata("about");
 
 export default function AboutPage() {
   return (

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SITE } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
 import { Hero } from "./_components/hero/hero";
 import { TriadIntro } from "./_components/triad-intro";
 import { OurSoftware } from "./_components/our-software";
@@ -8,9 +8,7 @@ import { HourlyStory } from "./_components/nerc/hourly-story";
 import { ServicesTraining } from "./_components/services-training";
 import { Footer } from "./_components/footer";
 
-export const metadata: Metadata = {
-  title: { absolute: `Home | ${SITE.name}` },
-};
+export const metadata: Metadata = pageMetadata("home");
 
 export default function HomePage() {
   return (

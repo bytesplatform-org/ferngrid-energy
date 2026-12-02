@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Dosis, Geist_Mono, Inter } from "next/font/google";
-import { HOME, SITE } from "@/lib/content";
+import { SITE } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
 import { Cursor } from "./_components/cursor";
 import { Loader } from "./_components/loader";
 import { Nav } from "./_components/nav";
@@ -25,27 +26,18 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
-/** First sentence of the Our Software paragraph. */
-const DESCRIPTION = `${HOME.ourSoftware.body.split(". ")[0]}.`;
+/**
+ * Site-wide fallback for routes with no metadata of their own (the 404 page);
+ * each page sets its own via `pageMetadata` in lib/seo.ts. The canonical is left
+ * out so such a route never claims to be the home page.
+ */
+const homeDefaults = pageMetadata("home");
 
 export const metadata: Metadata = {
+  ...homeDefaults,
+  alternates: undefined,
+  openGraph: { ...homeDefaults.openGraph, url: undefined },
   metadataBase: new URL(SITE.url),
-  title: {
-    default: `Home | ${SITE.name}`,
-    template: `%s | ${SITE.name}`,
-  },
-  description: DESCRIPTION,
-  openGraph: {
-    type: "website",
-    siteName: SITE.name,
-    title: `Home | ${SITE.name}`,
-    description: DESCRIPTION,
-    images: [{ url: "/images/og.jpg", width: 1200, height: 630, alt: "Wind turbines along a snow-covered ridge" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    images: ["/images/og.jpg"],
-  },
   verification: {
     google: "0sk5xWzduAI9caP_Kt6kB2mSlklERLKXHTbNcZCk66k",
   },
