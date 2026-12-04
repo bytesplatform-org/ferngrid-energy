@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound, permanentRedirect } from "next/navigation";
-import { SITE } from "@/lib/content";
+import { ROUTES, SITE } from "@/lib/content";
 import { INDEXABLE } from "@/lib/seo";
 import { getPublishedArticle, getRedirect, listPublishedArticles } from "@/lib/articles/public";
 import { parseImageUrl, stripSize } from "@/lib/articles/images";
@@ -9,6 +9,7 @@ import { articleJsonLd, faqJsonLd, jsonLdString } from "@/lib/articles/jsonld";
 import { SLUG_RE, readingMinutes } from "@/lib/articles/rules";
 import { Markdown } from "@/app/_components/article/markdown";
 import { Footer } from "@/app/_components/footer";
+import { TransitionLink } from "@/app/_components/ui/transition-link";
 
 /**
  * Published articles at /{slug}. Every article page is complete static HTML:
@@ -97,7 +98,9 @@ export default async function ArticlePage({ params }: PageProps<"/[slug]">) {
         <header className="surface-dark bg-carbon px-6 pt-36 pb-16 md:px-12 md:pt-44 md:pb-20">
           <div className="mx-auto max-w-4xl">
             <p className="text-label text-muted">
-              Article
+              <TransitionLink href={ROUTES.blog} className="text-fern underline-offset-4 hover:underline">
+                Blog
+              </TransitionLink>
               {published && (
                 <>
                   {" · "}

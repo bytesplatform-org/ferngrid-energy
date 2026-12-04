@@ -25,18 +25,39 @@ export const ROUTES = {
   nerc: "/nerc-bal-007-1",
   fest: "/fest",
   faq: "/faq",
+  blog: "/blog",
   contact: "/contact",
 } as const;
 
-/** Site nav, in the live site's order: HOME · ABOUT · NERC BAL-007-1 · FEST · FAQ · CONTACT */
+/** Site nav, in the live site's order (HOME · ABOUT · NERC BAL-007-1 · FEST · FAQ · CONTACT) with Blog added before Contact. */
 export const NAV: readonly NavItem[] = [
   { label: "Home", href: ROUTES.home },
   { label: "About", href: ROUTES.about },
   { label: "NERC BAL-007-1", href: ROUTES.nerc },
   { label: "FEST", href: ROUTES.fest },
   { label: "FAQ", href: ROUTES.faq },
+  { label: "Blog", href: ROUTES.blog },
   { label: "Contact", href: ROUTES.contact },
 ];
+
+/* ------------------------------------------------------------------ */
+/* Blog (new copy written for this site: the old site had no blog)     */
+/* ------------------------------------------------------------------ */
+
+export const BLOG = {
+  /** Short label above the title. */
+  label: "Blog",
+  title: "BAL-007-1 & Energy Reliability Insights",
+  intro:
+    "Practical guidance on NERC BAL-007-1, Near-Term Energy Reliability Assessments and fuel security for Balancing Authorities.",
+  /** Shown under the latest article while it is the only one. */
+  moreSoon: "More articles are on the way.",
+  /** Shown while nothing is published. */
+  empty: {
+    title: "Articles are on the way.",
+    body: "We are preparing practical guidance on NERC BAL-007-1 and Near-Term Energy Reliability Assessments. In the meantime, these pages cover the standard and our software in detail.",
+  },
+} as const;
 
 /* ------------------------------------------------------------------ */
 /* Homepage                                                            */

@@ -76,6 +76,19 @@ export const SEO = {
       "FEST",
     ],
   },
+  blog: {
+    path: ROUTES.blog,
+    title: "BAL-007-1 Blog: Energy Reliability Insights | FernGrid",
+    description:
+      "Articles on NERC BAL-007-1, Near-Term Energy Reliability Assessments and fuel security for Balancing Authorities, from the FernGrid Energy team.",
+    keywords: [
+      "BAL-007-1 blog",
+      "NERC BAL-007-1",
+      "Near-Term Energy Reliability Assessments",
+      "Balancing Authority compliance",
+      "fuel and energy security",
+    ],
+  },
   about: {
     path: ROUTES.about,
     title: "About FernGrid Energy | BAL-007-1 Software & Consulting",

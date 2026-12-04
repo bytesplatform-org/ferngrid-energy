@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { publicClient } from "@/lib/supabase/public";
+import { readingMinutes } from "./rules";
 import { ARTICLE_COLUMNS, TAGS, toArticle, type Article, type ArticleRow } from "./types";
 
 /**
@@ -24,7 +25,10 @@ export async function getPublishedArticle(slug: string): Promise<Article | null>
   return data ? toArticle(data as ArticleRow) : null;
 }
 
-export type ArticleSummary = Pick<Article, "slug" | "title" | "excerpt" | "publishedAt" | "updatedAt" | "coverImageUrl" | "coverImageAlt">;
+export type ArticleSummary = Pick<Article, "slug" | "title" | "excerpt" | "publishedAt" | "updatedAt" | "coverImageUrl" | "coverImageAlt"> & {
+  /** Rough reading time, worked out from the body (which isn't sent with the summary). */
+  readingMinutes: number;
+};
 
 export async function listPublishedArticles(): Promise<ArticleSummary[]> {
   "use cache";
@@ -34,7 +38,7 @@ export async function listPublishedArticles(): Promise<ArticleSummary[]> {
   if (!db) return [];
   const { data, error } = await db
     .from("articles")
-    .select("slug, title, excerpt, published_at, updated_at, cover_image_url, cover_image_alt")
+    .select("slug, title, excerpt, body_md, published_at, updated_at, cover_image_url, cover_image_alt")
     .eq("status", "published")
     .order("published_at", { ascending: false });
   if (error) throw new Error(`Couldn't list articles: ${error.message}`);
@@ -46,6 +50,7 @@ export async function listPublishedArticles(): Promise<ArticleSummary[]> {
     updatedAt: r.updated_at,
     coverImageUrl: r.cover_image_url,
     coverImageAlt: r.cover_image_alt,
+    readingMinutes: readingMinutes(r.body_md ?? ""),
   }));
 }
 

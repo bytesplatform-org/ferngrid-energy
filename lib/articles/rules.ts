@@ -13,6 +13,7 @@ export const RESERVED_SLUGS = new Set([
   "admin",
   "admin-login",
   "api",
+  "blog",
   "contact",
   "contact-us",
   "faq",
