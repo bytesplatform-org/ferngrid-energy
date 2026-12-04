@@ -22,6 +22,8 @@ export type EnquiryRecord = {
   status: EnquiryStatus;
   notes: string | null;
   emailSent: boolean;
+  /** When to follow up, set in the admin inbox (null: no date). */
+  followUpAt: string | null;
 };
 
 export type EnquiryRow = {
@@ -38,9 +40,10 @@ export type EnquiryRow = {
   status: string;
   notes: string | null;
   email_sent: boolean;
+  follow_up_at: string | null;
 };
 
-export const ENQUIRY_COLUMNS = "id, created_at, first_name, last_name, email, phone, company, interests, message, source_page, status, notes, email_sent";
+export const ENQUIRY_COLUMNS = "id, created_at, first_name, last_name, email, phone, company, interests, message, source_page, status, notes, email_sent, follow_up_at";
 
 export function toEnquiry(r: EnquiryRow): EnquiryRecord {
   return {
@@ -57,6 +60,7 @@ export function toEnquiry(r: EnquiryRow): EnquiryRecord {
     status: isEnquiryStatus(r.status) ? r.status : "new",
     notes: r.notes,
     emailSent: r.email_sent,
+    followUpAt: r.follow_up_at ? new Date(r.follow_up_at).toISOString() : null,
   };
 }
 

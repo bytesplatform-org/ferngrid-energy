@@ -1,11 +1,12 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Building2, CalendarDays, Check, Globe, Kanban, Loader2, Mail, MailWarning, Phone, Reply, RotateCw, Save, Trash2 } from "lucide-react";
+import { AlarmClock, ArrowRight, Building2, CalendarClock, CalendarDays, Check, Globe, Kanban, Loader2, Mail, MailWarning, Phone, Reply, RotateCw, Save, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { ENQUIRY_STATUSES, INTEREST_OPTIONS, STATUS_LABEL, fullName, type EnquiryRecord, type EnquiryStatus } from "@/lib/enquiries/types";
-import { deleteEnquiry, resendEnquiryNotification, saveEnquiryNotes, setEnquiryStatus, type EnquiryReply } from "@/lib/admin/enquiry-actions";
+import { deleteEnquiry, resendEnquiryNotification, saveEnquiryNotes, type EnquiryReply } from "@/lib/admin/enquiry-actions";
 import { useAdmin } from "@/lib/admin/store";
+import { REPLY_WITHIN_HOURS, followUpPreset, replyDueAt } from "@/lib/enquiries/deadline";
 import { cn, formatDateTime, relativeTime } from "@/lib/admin/utils";
 import { PACKAGES, packageForInterests } from "@/lib/admin/sales";
 import { convertEnquiry } from "@/lib/admin/sales-actions";
@@ -16,6 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/admin/ui/sheet";
 import { Textarea } from "@/components/admin/ui/textarea";
 import { Avatar } from "@/components/admin/shared/avatar";
+import { DeadlineChip } from "./deadline";
 import { ReplyDialog, ReplyHistory } from "./reply";
 import { StatusBadge } from "./status";
 
@@ -29,11 +31,24 @@ function Row({ icon: Icon, label, children }: { icon: React.ComponentType<{ clas
   );
 }
 
-/** Interest labels → their positions in the form, for the (demo) sales pipeline. */
+/** Interest labels → their positions in the form, for the sales pipeline. */
 const interestIndexes = (labels: string[]) => labels.map((l) => INTEREST_OPTIONS.indexOf(l)).filter((i) => i >= 0);
 
 /** One enquiry: details, status, internal notes, reply, convert to a deal, delete. Changes are saved in Supabase. */
-export function EnquirySheet({ enquiry, onClose }: { enquiry: EnquiryRecord | null; onClose: () => void }) {
+export function EnquirySheet({
+  enquiry,
+  now,
+  onClose,
+  onStatus,
+  onFollowUp,
+}: {
+  enquiry: EnquiryRecord | null;
+  now: number;
+  onClose: () => void;
+  /** Status and follow-up changes go through the inbox, so they show at once there too. */
+  onStatus: (status: EnquiryStatus) => void;
+  onFollowUp: (at: string | null) => void;
+}) {
   const { sales } = useAdmin();
   const router = useRouter();
   const plan = usePlan();
@@ -57,8 +72,6 @@ export function EnquirySheet({ enquiry, onClose }: { enquiry: EnquiryRecord | nu
       after?.();
       router.refresh();
     });
-
-  const setStatus = (status: EnquiryStatus) => e && run(() => setEnquiryStatus(e.id, status), `Marked ${STATUS_LABEL[status].toLowerCase()}`);
 
   return (
     <>
@@ -100,9 +113,8 @@ export function EnquirySheet({ enquiry, onClose }: { enquiry: EnquiryRecord | nu
                       <button
                         key={s}
                         type="button"
-                        disabled={pending}
                         aria-pressed={e.status === s}
-                        onClick={() => e.status !== s && setStatus(s)}
+                        onClick={() => e.status !== s && onStatus(s)}
                         className={cn(
                           "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors disabled:opacity-60",
                           e.status === s ? "bg-dark text-white" : "text-muted-foreground hover:text-foreground",
@@ -114,6 +126,8 @@ export function EnquirySheet({ enquiry, onClose }: { enquiry: EnquiryRecord | nu
                     ))}
                   </div>
                 </section>
+
+                <FollowUp enquiry={e} now={now} onChange={onFollowUp} />
 
                 <section className="divide-y divide-zinc-100">
                   <Row icon={Mail} label="Email">
@@ -195,7 +209,7 @@ export function EnquirySheet({ enquiry, onClose }: { enquiry: EnquiryRecord | nu
                   <p className="min-w-0 flex-1 text-[13px]">
                     {deal ? (
                       <>
-                        In the (demo) pipeline as a <span className="font-medium">{PACKAGES[deal.package].label}</span> deal.
+                        In the pipeline as a <span className="font-medium">{PACKAGES[deal.package].label}</span> deal.
                       </>
                     ) : (
                       <>
@@ -291,5 +305,70 @@ export function EnquirySheet({ enquiry, onClose }: { enquiry: EnquiryRecord | nu
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+/** Local "YYYY-MM-DDTHH:mm" for a datetime-local input. */
+function toLocalInput(iso: string) {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** The reply deadline (new enquiries) and a follow-up date the team picks. */
+function FollowUp({ enquiry: e, now, onChange }: { enquiry: EnquiryRecord; now: number; onChange: (at: string | null) => void }) {
+  const closed = e.status === "closed";
+  const presets = [
+    ["tomorrow", "Tomorrow"],
+    ["3days", "In 3 days"],
+    ["nextWeek", "Next Monday"],
+  ] as const;
+  return (
+    <section>
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <h3 className="text-[13px] font-semibold">Deadline</h3>
+        <DeadlineChip enquiry={e} now={now} />
+      </div>
+      {e.status === "new" && (
+        <p className="mb-3 flex items-center gap-2 text-[13px] text-muted-foreground">
+          <AlarmClock className="size-4 shrink-0" />
+          Reply within {REPLY_WITHIN_HOURS} hours: by {formatDateTime(replyDueAt(e))}.
+        </p>
+      )}
+      {closed ? (
+        <p className="text-[13px] text-muted-foreground">Closed enquiries have no deadline. Reopen it to set a follow-up.</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <CalendarClock className="mr-1 size-4 text-muted-foreground" />
+            <span className="mr-1 text-[13px] text-muted-foreground">Follow up</span>
+            {presets.map(([k, label]) => (
+              <Button key={k} size="sm" variant="outline" className="h-7 rounded-lg px-2.5 text-[12px]" onClick={() => onChange(followUpPreset(k, now))}>
+                {label}
+              </Button>
+            ))}
+          </div>
+          <div className="mt-2 flex items-center gap-2">
+            <input
+              type="datetime-local"
+              aria-label="Follow-up date and time"
+              value={e.followUpAt ? toLocalInput(e.followUpAt) : ""}
+              onChange={(ev) => {
+                const v = ev.target.value;
+                if (!v) return;
+                const t = new Date(v);
+                if (!Number.isNaN(t.getTime())) onChange(t.toISOString());
+              }}
+              className="h-8 rounded-lg border border-border bg-card px-2.5 text-[13px] tabular outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            />
+            {e.followUpAt && (
+              <Button size="sm" variant="ghost" className="h-8 text-[12px] text-muted-foreground" onClick={() => onChange(null)}>
+                <X /> Clear
+              </Button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
   );
 }

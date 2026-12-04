@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { serverClient } from "@/lib/supabase/server";
 import { isEnquiryStatus, type EnquiryStatus } from "@/lib/enquiries/types";
 import { sendEnquiryEmail, sendEnquiryReply } from "@/lib/enquiries/email";
@@ -14,7 +15,30 @@ export async function setEnquiryStatus(id: string, status: EnquiryStatus): Promi
     const supabase = await serverClient();
     const { error, count } = await supabase.from("enquiries").update({ status }, { count: "exact" }).eq("id", id);
     if (error) throw new Error(error.message);
-    return count ? { ok: true } : { ok: false, error: "That enquiry no longer exists." };
+    if (!count) return { ok: false, error: "That enquiry no longer exists." };
+    // Fresh inbox data comes back with this response, so the optimistic change hands over without a flicker.
+    refresh();
+    return { ok: true };
+  });
+}
+
+/** Sets (ISO date-time) or clears (null) the follow-up deadline. */
+export async function setEnquiryFollowUp(id: string, at: string | null): Promise<ActionResult> {
+  return adminAction("enquiries", async () => {
+    if (!UUID.test(id)) return { ok: false, error: "Invalid request." };
+    let value: string | null = null;
+    if (at !== null) {
+      const t = typeof at === "string" ? Date.parse(at) : NaN;
+      const year = 365 * 24 * 3600_000;
+      if (!Number.isFinite(t) || Math.abs(t - Date.now()) > 3 * year) return { ok: false, error: "Pick a valid date." };
+      value = new Date(t).toISOString();
+    }
+    const supabase = await serverClient();
+    const { error, count } = await supabase.from("enquiries").update({ follow_up_at: value }, { count: "exact" }).eq("id", id);
+    if (error) throw new Error(error.message);
+    if (!count) return { ok: false, error: "That enquiry no longer exists." };
+    refresh();
+    return { ok: true };
   });
 }
 
