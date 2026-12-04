@@ -66,7 +66,7 @@ export default async function FormPage({ params }: PageProps<"/forms/[slug]">) {
         </header>
         <section className="surface-light bg-paper px-5 py-16 md:px-10 md:py-24">
           <div className="mx-auto max-w-4xl">
-            <PublicForm form={{ id: form.id, fields: form.fields, submitLabel: form.submitLabel, successMessage: form.successMessage }} email={SITE.email} />
+            <PublicForm form={{ id: form.id, fields: form.fields, submitLabel: form.submitLabel, successMessage: form.successMessage, signup: form.signup }} email={SITE.email} />
           </div>
         </section>
       </main>

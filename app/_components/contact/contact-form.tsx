@@ -4,7 +4,8 @@ import { Fragment, useId, useRef, useState, type FormEvent } from "react";
 import { usePathname } from "next/navigation";
 import { CONTACT as BUILT_IN } from "@/lib/content";
 import { submitEnquiry } from "@/lib/enquiries/submit";
-import { validateValues, type FormField, type Values as Answers } from "@/lib/forms/types";
+import { SIGNUP_OFF, validateValues, type FormField, type FormSignup, type Values as Answers } from "@/lib/forms/types";
+import { SignupBox } from "../forms/signup-box";
 import { ExtraQuestion } from "../forms/question";
 import { LIMITS, type FieldErrors } from "@/lib/enquiries/validate";
 import { Block } from "../content/block";
@@ -120,11 +121,14 @@ function Field({
 export function ContactForm({
   interests: INTERESTS = BUILT_IN_INTERESTS,
   extras = [],
+  signup = SIGNUP_OFF,
 }: {
   /** The "interested in" options (Forms page); the server checks against the same list. */
   interests?: readonly string[];
   /** Extra questions added on the Forms page, shown before the message. */
   extras?: FormField[];
+  /** Mailing-list sign-up (Forms page): an optional "keep me updated" box. */
+  signup?: FormSignup;
 } = {}) {
   const { contact: CONTACT, site: SITE } = useContent();
   const { form } = CONTACT;
@@ -139,6 +143,7 @@ export function ContactForm({
   const [serverErrors, setServerErrors] = useState<FieldErrors>({});
   const [website, setWebsite] = useState(""); // honeypot
   const [extra, setExtra] = useState<Answers>({});
+  const [subscribe, setSubscribe] = useState(false);
   const [extraServerErrors, setExtraServerErrors] = useState<Record<string, string>>({});
   const extraErrors = tried ? { ...validateValues(extras, extra), ...extraServerErrors } : extraServerErrors;
   const pathname = usePathname();
@@ -268,7 +273,7 @@ export function ContactForm({
     let result: Awaited<ReturnType<typeof submitEnquiry>>;
     try {
       [result] = await Promise.all([
-        submitEnquiry({ ...values, interests, website, sourcePage: pathname, extra }),
+        submitEnquiry({ ...values, interests, website, sourcePage: pathname, extra, subscribe }),
         anim,
       ]);
     } catch {
@@ -670,6 +675,8 @@ export function ContactForm({
                   maxLength={LIMITS.message}
                 />
               </div>
+
+              <SignupBox signup={signup} checked={subscribe} onChange={setSubscribe} />
 
               {failure && (
                 <div

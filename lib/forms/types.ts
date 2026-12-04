@@ -42,6 +42,23 @@ export type FormField = {
   half?: boolean;
 };
 
+/**
+ * Mailing-list sign-up: "off"; "checkbox" (a "keep me updated" box people can
+ * tick); "always" (a campaign sign-up form: everyone who sends it joins).
+ * Members of `list` can be picked out in Sales → Marketing → Bulk email.
+ */
+export type FormSignup = { mode: "off" | "checkbox" | "always"; list: string; label: string };
+export const DEFAULT_SIGNUP_LABEL = "Keep me updated with news and events from FernGrid Energy";
+export const SIGNUP_OFF: FormSignup = { mode: "off", list: "", label: "" };
+
+export function normalizeSignup(raw: unknown): FormSignup {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const mode = r.mode === "checkbox" || r.mode === "always" ? r.mode : "off";
+  const list = typeof r.list === "string" ? r.list.replace(/\s+/g, " ").trim().slice(0, 60) : "";
+  const label = typeof r.label === "string" ? r.label.trim().slice(0, 200) : "";
+  return { mode, list, label };
+}
+
 export type FormDef = {
   id: string;
   name: string;
@@ -51,6 +68,7 @@ export type FormDef = {
   submitLabel: string;
   successMessage: string;
   notifyTo: string[];
+  signup: FormSignup;
   isPublished: boolean;
   sortOrder: number;
   updatedAt?: string;
@@ -65,12 +83,13 @@ export type FormRow = {
   submit_label: string;
   success_message: string;
   notify_to: string[];
+  signup: unknown;
   is_published: boolean;
   sort_order: number;
   updated_at?: string;
 };
 
-export const FORM_COLUMNS = "id, name, heading, intro, fields, submit_label, success_message, notify_to, is_published, sort_order, updated_at";
+export const FORM_COLUMNS = "id, name, heading, intro, fields, submit_label, success_message, notify_to, signup, is_published, sort_order, updated_at";
 
 export const toForm = (r: FormRow): FormDef => ({
   id: r.id,
@@ -81,6 +100,7 @@ export const toForm = (r: FormRow): FormDef => ({
   submitLabel: r.submit_label,
   successMessage: r.success_message ?? "",
   notifyTo: r.notify_to ?? [],
+  signup: normalizeSignup(r.signup),
   isPublished: r.is_published,
   sortOrder: r.sort_order,
   updatedAt: r.updated_at,
@@ -95,6 +115,7 @@ export const toFormRow = (f: FormDef) => ({
   submit_label: f.submitLabel,
   success_message: f.successMessage,
   notify_to: f.notifyTo,
+  signup: normalizeSignup(f.signup),
   is_published: f.isPublished,
   sort_order: f.sortOrder,
 });
@@ -123,6 +144,7 @@ export const BUILT_IN_CONTACT: FormDef = {
   submitLabel: CONTACT.form.submit,
   successMessage: "",
   notifyTo: [],
+  signup: SIGNUP_OFF,
   isPublished: true,
   sortOrder: 0,
 };
@@ -144,6 +166,7 @@ export function blankForm(id: string, name: string): FormDef {
     submitLabel: "Submit",
     successMessage: "Thank you. Your message has reached our team, and we'll be in touch soon.",
     notifyTo: [],
+    signup: SIGNUP_OFF,
     isPublished: false,
     sortOrder: 0,
   };
@@ -209,6 +232,7 @@ export function formProblems(f: FormDef): string[] {
       if (new Set(opts).size !== opts.length) p.push(`"${x.label || `Question ${i + 1}`}" has the same option twice.`);
     }
   });
+  if (f.signup.mode !== "off" && !f.signup.list.trim()) p.push("Name the list people join when they sign up.");
   for (const a of f.notifyTo) if (a.trim() && !EMAIL.test(a.trim())) p.push(`"${a}" isn't an email address.`);
   return [...new Set(p)];
 }

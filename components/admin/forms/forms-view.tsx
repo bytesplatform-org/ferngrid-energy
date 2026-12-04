@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { slugify } from "@/lib/articles/rules";
 import {
   CONTACT_FORM_ID,
+  DEFAULT_SIGNUP_LABEL,
   FIELD_TYPES,
   FIELD_TYPE_LABEL,
   FORM_LIMITS,
@@ -16,6 +17,7 @@ import {
   type FieldType,
   type FormDef,
   type FormField,
+  type FormSignup,
 } from "@/lib/forms/types";
 import { deleteForm, saveForm } from "@/lib/admin/form-actions";
 import { cn } from "@/lib/admin/utils";
@@ -257,6 +259,27 @@ export function FormsView({ initial, siteUrl }: { initial: FormDef[]; siteUrl: s
                   onBlur={() => set({ notifyTo: draft.notifyTo.filter(Boolean) })}
                 />
               </Field>
+              <div className="space-y-3 border-t border-border pt-4">
+                <Field label="Mailing-list sign-up" hint="People on a list can be picked out in Sales → Marketing → Bulk email.">
+                  <Select value={draft.signup.mode} onValueChange={(v) => set({ signup: { ...draft.signup, mode: v as FormSignup["mode"], list: draft.signup.list || (v === "always" ? draft.name : "Newsletter") } })}>
+                    <option value="off">Off</option>
+                    <option value="checkbox">A &quot;keep me updated&quot; box people can tick</option>
+                    <option value="always">Everyone who sends it joins (campaign sign-up form)</option>
+                  </Select>
+                </Field>
+                {draft.signup.mode !== "off" && (
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <Field label="List / campaign name" htmlFor="f-list" hint="E.g. Newsletter, Winter webinar 2027.">
+                      <Input id="f-list" value={draft.signup.list} maxLength={60} onChange={(e) => set({ signup: { ...draft.signup, list: e.target.value } })} />
+                    </Field>
+                    {draft.signup.mode === "checkbox" && (
+                      <Field label="Box text" htmlFor="f-optin">
+                        <Input id="f-optin" value={draft.signup.label} maxLength={200} placeholder={DEFAULT_SIGNUP_LABEL} onChange={(e) => set({ signup: { ...draft.signup, label: e.target.value } })} />
+                      </Field>
+                    )}
+                  </div>
+                )}
+              </div>
               {!isContact && (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                   <label className="flex items-center gap-2.5 text-[13px]">

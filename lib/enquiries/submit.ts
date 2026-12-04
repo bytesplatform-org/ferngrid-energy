@@ -2,6 +2,7 @@
 
 import { getContactForm } from "@/lib/forms/public";
 import { extraFields, interestOptions, validateValues, type Values } from "@/lib/forms/types";
+import { recordSignup } from "@/lib/marketing/signup";
 import { answerText, clean, cleanValues, saveEnquiry } from "./save";
 import { validateEnquiry, type EnquiryInput, type FieldErrors } from "./validate";
 
@@ -13,7 +14,7 @@ export type SubmitResult = { ok: true } | { ok: false; error: string; fieldError
  * the enquiry, then emails it. Success is returned only once the enquiry is
  * saved; a failed email is logged and doesn't fail the submission.
  */
-export async function submitEnquiry(raw: EnquiryInput & { website?: string; sourcePage?: string; extra?: Values }): Promise<SubmitResult> {
+export async function submitEnquiry(raw: EnquiryInput & { website?: string; sourcePage?: string; extra?: Values; subscribe?: boolean }): Promise<SubmitResult> {
   // Honeypot: a field people never see. Pretend it worked so bots don't adapt.
   if (clean(raw?.website)) return { ok: true };
 
@@ -37,5 +38,7 @@ export async function submitEnquiry(raw: EnquiryInput & { website?: string; sour
   const sourcePage = clean(raw?.sourcePage, 200).startsWith("/") ? clean(raw?.sourcePage, 200) : null;
   const answers = extras.map((f) => ({ label: f.label, value: answerText(extra[f.id]) }));
 
-  return saveEnquiry({ ...input, answers }, { id: form.id, name: form.name, notifyTo: form.notifyTo }, sourcePage);
+  const res = await saveEnquiry({ ...input, answers }, { id: form.id, name: form.name, notifyTo: form.notifyTo }, sourcePage);
+  if (res.ok) await recordSignup(form.signup, raw?.subscribe === true, { email: input.email, firstName: input.firstName, lastName: input.lastName, company: input.business }, form.id);
+  return res;
 }

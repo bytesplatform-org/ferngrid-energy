@@ -11,6 +11,7 @@ import {
   FORM_LIMITS,
   formProblems,
   hasOptions,
+  normalizeSignup,
   toForm,
   toFormRow,
   type FormDef,
@@ -50,6 +51,7 @@ function clean(raw: FormDef): FormDef {
     submitLabel: str(raw?.submitLabel, 40).trim(),
     successMessage: str(raw?.successMessage, 500).trim(),
     notifyTo: (Array.isArray(raw?.notifyTo) ? raw.notifyTo : []).map((x) => str(x, 254).trim().toLowerCase()).filter(Boolean).slice(0, 10),
+    signup: normalizeSignup(raw?.signup),
     isPublished: raw?.isPublished === true,
     sortOrder: Number.isFinite(raw?.sortOrder) ? Math.trunc(raw.sortOrder) : 0,
   };

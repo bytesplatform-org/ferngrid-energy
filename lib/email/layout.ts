@@ -48,6 +48,8 @@ export type EmailContent = {
   buttons?: EmailButton[];
   /** Small print under the card. */
   footnote?: string;
+  /** Bulk email: an "Unsubscribe" link in the small print. */
+  unsubscribeUrl?: string;
 };
 
 /** A label/value table (enquiry details). Values may contain line breaks. */
@@ -118,7 +120,7 @@ ${c.buttons?.length ? `<table role="presentation" cellpadding="0" cellspacing="0
 ${c.footnote ? `${escapeHtml(c.footnote)}<br>` : ""}
 ${design.footerNote ? `${escapeHtml(design.footerNote).replace(/\n/g, "<br>")}<br>` : ""}
 ${escapeHtml(SITE.name)} · <a href="${escapeHtml(SITE.url)}" style="color:${C.fernDeep};text-decoration:none">${escapeHtml(SITE.url.replace(/^https?:\/\//, ""))}</a> · <a href="mailto:${escapeHtml(SITE.email)}" style="color:${C.fernDeep};text-decoration:none">${escapeHtml(SITE.email)}</a><br>
-© ${year} ${escapeHtml(SITE.shortName)}
+© ${year} ${escapeHtml(SITE.shortName)}${c.unsubscribeUrl ? ` · <a href="${escapeHtml(c.unsubscribeUrl)}" style="color:${C.muted};text-decoration:underline">Unsubscribe</a>` : ""}
 </td></tr>
 
 </table>

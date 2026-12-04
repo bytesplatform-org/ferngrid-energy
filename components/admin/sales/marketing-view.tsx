@@ -16,7 +16,8 @@ import { StatCard } from "@/components/admin/shared/stat-card";
 import { CampaignDialog } from "./dialogs";
 import { usePanels, useSales } from "./shared";
 
-export function MarketingView() {
+/** Questionnaire funnel, bookings, lead sources and campaigns. `embedded` leaves out the page header (the Marketing page has its own). */
+export function MarketingView({ embedded = false }: { embedded?: boolean }) {
   const sales = useSales();
   const { openAccount } = usePanels();
   // The campaign being edited: "new", a campaign, or null when the dialog is closed.
@@ -49,7 +50,7 @@ export function MarketingView() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Marketing" description="Lead magnet, consultation bookings, lead sources and campaigns" className="mb-0" />
+      {!embedded && <PageHeader title="Marketing" description="Lead magnet, consultation bookings, lead sources and campaigns" className="mb-0" />}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard highlight label="Questionnaires sent" value={q.length} hint={`${returned.length} returned`} />
         <StatCard label="Return rate" value={`${q.length ? Math.round((returned.length / q.length) * 100) : 0}%`} icon={ClipboardCheck} hint="ERA Assumptions Questionnaire" />

@@ -15,7 +15,7 @@ export default async function ContactPage() {
     <>
       <main id="main" className="overflow-x-clip">
         <ContactHero />
-        <ContactForm interests={interestOptions(form)} extras={extraFields(form)} />
+        <ContactForm interests={interestOptions(form)} extras={extraFields(form)} signup={form.signup} />
       </main>
       <Footer stackOver="[data-cf-inner]" />
     </>

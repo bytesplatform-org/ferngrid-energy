@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { submitForm } from "@/lib/forms/submit";
 import { validateValues, type FormDef, type Values } from "@/lib/forms/types";
 import { ExtraQuestion } from "./question";
+import { SignupBox } from "./signup-box";
 
 type GtagWindow = Window & { gtag?: (...args: unknown[]) => void };
 
@@ -13,7 +14,7 @@ type GtagWindow = Window & { gtag?: (...args: unknown[]) => void };
  * form: checks in the browser, then the server checks again and saves it to
  * the inbox; the thank-you message replaces the form only once it's saved.
  */
-export function PublicForm({ form, email }: { form: Pick<FormDef, "id" | "fields" | "submitLabel" | "successMessage">; email: string }) {
+export function PublicForm({ form, email }: { form: Pick<FormDef, "id" | "fields" | "submitLabel" | "successMessage" | "signup">; email: string }) {
   const [values, setValues] = useState<Values>({});
   const [tried, setTried] = useState(false);
   const [sending, setSending] = useState(false);
@@ -21,6 +22,7 @@ export function PublicForm({ form, email }: { form: Pick<FormDef, "id" | "fields
   const [failure, setFailure] = useState<string | null>(null);
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const [website, setWebsite] = useState(""); // honeypot
+  const [subscribe, setSubscribe] = useState(false);
   const pathname = usePathname();
   const errors = tried ? { ...validateValues(form.fields, values), ...serverErrors } : serverErrors;
 
@@ -37,7 +39,7 @@ export function PublicForm({ form, email }: { form: Pick<FormDef, "id" | "fields
     setSending(true);
     let result: Awaited<ReturnType<typeof submitForm>>;
     try {
-      result = await submitForm(form.id, { values, website, sourcePage: pathname });
+      result = await submitForm(form.id, { values, website, sourcePage: pathname, subscribe });
     } catch {
       result = { ok: false, error: "Sorry, the form couldn't be sent." };
     }
@@ -87,6 +89,8 @@ export function PublicForm({ form, email }: { form: Pick<FormDef, "id" | "fields
           </div>
         ))}
       </div>
+
+      <SignupBox signup={form.signup} checked={subscribe} onChange={setSubscribe} />
 
       {failure && (
         <div role="alert" className="mt-10 rounded-[14px] bg-carbon/5 p-4 text-[15px] leading-relaxed text-carbon ring-1 ring-carbon/15">

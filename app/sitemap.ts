@@ -22,7 +22,7 @@ import { listPublishedForms } from "@/lib/forms/public";
  * Routes that have a page but should stay out of the sitemap, e.g. "/thank-you".
  * An entry also excludes everything under it ("/admin" covers "/admin/faq").
  */
-const EXCLUDE = new Set<string>(["/admin", "/admin-login"]);
+const EXCLUDE = new Set<string>(["/admin", "/admin-login", "/unsubscribe"]);
 
 const isExcluded = (route: string) =>
   [...EXCLUDE].some((ex) => route === ex || route.startsWith(`${ex}/`));
