@@ -24,8 +24,11 @@ export type FieldErrors = Partial<Record<keyof EnquiryInput, string>>;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Validates a submission. Interests must be options the form actually offers. */
-export function validateEnquiry(input: EnquiryInput): FieldErrors {
+/**
+ * Validates a contact-form submission. Interests must be options the form
+ * actually offers (from the Forms page; the built-in list by default).
+ */
+export function validateEnquiry(input: EnquiryInput, interestOptions: readonly string[] = CONTACT.form.interests): FieldErrors {
   const errors: FieldErrors = {};
   const tooLong = (k: keyof typeof LIMITS) => input[k].length > LIMITS[k];
 
@@ -40,7 +43,7 @@ export function validateEnquiry(input: EnquiryInput): FieldErrors {
   if (tooLong("business")) errors.business = `Please keep this under ${LIMITS.business} characters.`;
   if (tooLong("message")) errors.message = `Please keep your message under ${LIMITS.message} characters.`;
 
-  const options: readonly string[] = CONTACT.form.interests;
+  const options = interestOptions;
   if (input.interests.length === 0) errors.interests = "Please choose at least one option.";
   else if (input.interests.some((i) => !options.includes(i))) errors.interests = "Please choose from the options shown.";
 

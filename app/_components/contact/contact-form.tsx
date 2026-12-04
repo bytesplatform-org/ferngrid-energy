@@ -4,6 +4,8 @@ import { Fragment, useId, useRef, useState, type FormEvent } from "react";
 import { usePathname } from "next/navigation";
 import { CONTACT as BUILT_IN } from "@/lib/content";
 import { submitEnquiry } from "@/lib/enquiries/submit";
+import { validateValues, type FormField, type Values as Answers } from "@/lib/forms/types";
+import { ExtraQuestion } from "../forms/question";
 import { LIMITS, type FieldErrors } from "@/lib/enquiries/validate";
 import { Block } from "../content/block";
 import { useContent } from "../content/content-provider";
@@ -11,11 +13,8 @@ import { ArcSurface } from "../motion/arc-surface";
 import { gsap, ScrollTrigger, useGSAP, MQ } from "../motion/gsap";
 import { cx } from "../ui/primitives";
 
-/**
- * The interest options are also the values the server validates against
- * (lib/enquiries/validate.ts), so they always come from lib/content.ts.
- */
-const INTERESTS = BUILT_IN.form.interests;
+/** Until the Forms page says otherwise: the options as written in lib/content.ts. */
+const BUILT_IN_INTERESTS: readonly string[] = BUILT_IN.form.interests;
 
 type Values = {
   firstName: string;
@@ -118,7 +117,15 @@ function Field({
  *   The confirmation replaces the form only once the server confirms; on an
  *   error the form stays filled in and the email address is offered instead.
  */
-export function ContactForm() {
+export function ContactForm({
+  interests: INTERESTS = BUILT_IN_INTERESTS,
+  extras = [],
+}: {
+  /** The "interested in" options (Forms page); the server checks against the same list. */
+  interests?: readonly string[];
+  /** Extra questions added on the Forms page, shown before the message. */
+  extras?: FormField[];
+} = {}) {
   const { contact: CONTACT, site: SITE } = useContent();
   const { form } = CONTACT;
   const F = form.fields;
@@ -131,6 +138,9 @@ export function ContactForm() {
   const [failure, setFailure] = useState<string | null>(null);
   const [serverErrors, setServerErrors] = useState<FieldErrors>({});
   const [website, setWebsite] = useState(""); // honeypot
+  const [extra, setExtra] = useState<Answers>({});
+  const [extraServerErrors, setExtraServerErrors] = useState<Record<string, string>>({});
+  const extraErrors = tried ? { ...validateValues(extras, extra), ...extraServerErrors } : extraServerErrors;
   const pathname = usePathname();
   const set = (k: keyof Values) => (v: string) =>
     setValues((s) => ({ ...s, [k]: v }));
@@ -227,7 +237,8 @@ export function ContactForm() {
     setTried(true);
     setFailure(null);
     setServerErrors({});
-    if (!checks.every((c) => c.ok)) {
+    setExtraServerErrors({});
+    if (!checks.every((c) => c.ok) || Object.keys(validateValues(extras, extra)).length) {
       const first = ref.current?.querySelector<HTMLElement>(
         "[aria-invalid='true'], [data-cf-interests-err]",
       );
@@ -257,7 +268,7 @@ export function ContactForm() {
     let result: Awaited<ReturnType<typeof submitEnquiry>>;
     try {
       [result] = await Promise.all([
-        submitEnquiry({ ...values, interests, website, sourcePage: pathname }),
+        submitEnquiry({ ...values, interests, website, sourcePage: pathname, extra }),
         anim,
       ]);
     } catch {
@@ -275,6 +286,7 @@ export function ContactForm() {
     if (charge)
       gsap.to(charge, { scaleX: 0, duration: 0.4, ease: "power2.out" });
     setServerErrors(result.fieldErrors ?? {});
+    setExtraServerErrors(result.extraErrors ?? {});
     setFailure(result.error);
   };
 
@@ -617,6 +629,28 @@ export function ContactForm() {
                   </p>
                 )}
               </fieldset>
+
+              {extras.length > 0 && (
+                <div className="mt-10 grid gap-x-8 gap-y-6 md:grid-cols-2">
+                  {extras.map((f) => (
+                    <div key={f.id} data-cf-rise className={f.half ? undefined : "md:col-span-2"}>
+                      <ExtraQuestion
+                        field={f}
+                        value={extra[f.id]}
+                        error={extraErrors[f.id]}
+                        onChange={(v) => {
+                          setExtra((x) => ({ ...x, [f.id]: v }));
+                          setExtraServerErrors((errs) => {
+                            const next = { ...errs };
+                            delete next[f.id];
+                            return next;
+                          });
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div className="mt-10">
                 <Field

@@ -1,4 +1,4 @@
-import { Building2, ChartNoAxesCombined, CircleHelp, FileText, Gauge, House, Images, Inbox, Info, Kanban, LayoutDashboard, ListTodo, Mail, Megaphone, Send, Settings, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Building2, ChartNoAxesCombined, CircleHelp, ClipboardList, FileText, Gauge, House, Images, Inbox, Info, Kanban, LayoutDashboard, ListTodo, Mail, Mails, Megaphone, Send, Settings, ShieldCheck, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; badge?: "unread" | "tasks"; area?: "dashboard" | "enquiries" | "sales"; partial?: boolean;
   /** A page-copy editor that only saves in this browser (not yet connected to the database). */
@@ -10,6 +10,8 @@ export const NAV_GROUPS: { heading?: string; items: NavItem[] }[] = [
     items: [
       { href: "/admin", label: "Dashboard", icon: LayoutDashboard, area: "dashboard" },
       { href: "/admin/enquiries", label: "Enquiries", icon: Inbox, badge: "unread", area: "enquiries" },
+      { href: "/admin/forms", label: "Forms", icon: ClipboardList, area: "enquiries" },
+      { href: "/admin/emails", label: "Emails", icon: Mails, area: "enquiries" },
     ],
   },
   {

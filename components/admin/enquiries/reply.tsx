@@ -1,19 +1,29 @@
 "use client";
 import { useEffect, useState, useTransition } from "react";
-import { ExternalLink, Loader2, MailCheck, Send } from "lucide-react";
+import { ChevronDown, ExternalLink, FileText, Loader2, MailCheck, Send, Settings2 } from "lucide-react";
 import { toast } from "sonner";
 import { SITE } from "@/lib/content";
 import type { EnquiryRecord } from "@/lib/enquiries/types";
+import { fillPlaceholders, type EmailTemplate } from "@/lib/email/settings";
 import { listEnquiryReplies, replyToEnquiry, type EnquiryReply } from "@/lib/admin/enquiry-actions";
 import { formatDateTime, relativeTime } from "@/lib/admin/utils";
 import { Button } from "@/components/admin/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/admin/ui/dropdown-menu";
+import { Tooltip } from "@/components/admin/ui/tooltip";
 import { Input } from "@/components/admin/ui/input";
 import { Label } from "@/components/admin/ui/label";
 import { Textarea } from "@/components/admin/ui/textarea";
 
-const defaultSubject = () => `Re: your enquiry to ${SITE.shortName}`;
-const defaultBody = (firstName: string) => `Hi ${firstName},\n\nThank you for contacting ${SITE.shortName}.\n\n\n\nBest regards,\n${SITE.shortName}`;
+const BUILT_IN: EmailTemplate = {
+  id: "built-in",
+  name: "Thank you",
+  subject: `Re: your enquiry to ${SITE.shortName}`,
+  body: `Hi {firstName},\n\nThank you for contacting ${SITE.shortName}.\n\n\n\nBest regards,\n${SITE.shortName}`,
+  sortOrder: 0,
+};
+/** Two or more empty lines in a row: a gap the template leaves for you to write in. */
+const hasGap = (text: string) => /\n[ \t]*\n[ \t]*\n[ \t]*\n/.test(text);
 
 /** Replies already sent from the admin, newest first. Reloads when `version` changes. */
 export function ReplyHistory({ enquiryId, version, extra }: { enquiryId: string; version: number; extra: EnquiryReply[] }) {
@@ -70,23 +80,43 @@ export function ReplyHistory({ enquiryId, version, extra }: { enquiryId: string;
  * Writes and sends a reply from the admin panel: it goes out from the website's
  * address in the FernGrid email template, with the visitor's message quoted
  * underneath. Their answer lands in the team inbox, which also gets a copy.
+ * Saved replies (Emails page) fill the subject and message; {firstName} etc.
+ * are filled in for this enquiry.
  */
 export function ReplyDialog({
   enquiry,
+  formName,
+  templates,
   open,
   onOpenChange,
   onSent,
 }: {
   enquiry: EnquiryRecord;
+  formName?: string;
+  templates: EmailTemplate[];
   open: boolean;
   onOpenChange: (o: boolean) => void;
   onSent: (reply: EnquiryReply) => void;
 }) {
-  const [subject, setSubject] = useState(defaultSubject);
-  const [message, setMessage] = useState(() => defaultBody(enquiry.firstName));
+  const list = templates.length ? templates : [BUILT_IN];
+  const fill = (t: string) => fillPlaceholders(t, { firstName: enquiry.firstName, lastName: enquiry.lastName, company: enquiry.company, email: enquiry.email, form: formName });
+  const [chosen, setChosen] = useState(list[0]);
+  const [subject, setSubject] = useState(() => fill(list[0].subject));
+  const [message, setMessage] = useState(() => fill(list[0].body));
   const [pending, start] = useTransition();
-  const untouched = message.trim() === defaultBody(enquiry.firstName).trim();
+  const base = fill(chosen.body);
+  // A template with a gap to write in can't go out unchanged; a complete one can.
+  const untouched = hasGap(base) && message.trim() === base.trim();
   const mailto = `mailto:${enquiry.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+  const blocked = pending ? "Sending…" : !subject.trim() ? "Add a subject first." : untouched ? "Write your reply first: the message is still the template's text." : !message.trim() ? "Write a message first." : null;
+
+  const use = (t: EmailTemplate) => {
+    const edited = message.trim() !== base.trim();
+    if (edited && !window.confirm(`Replace what you've written with "${t.name}"?`)) return;
+    setChosen(t);
+    setSubject(fill(t.subject));
+    setMessage(fill(t.body));
+  };
 
   const send = () =>
     start(async () => {
@@ -97,8 +127,9 @@ export function ReplyDialog({
       }
       toast.success(`Reply sent to ${enquiry.email}`, { description: `A copy went to ${SITE.email}.` });
       onSent(res.data!);
-      setSubject(defaultSubject());
-      setMessage(defaultBody(enquiry.firstName));
+      setChosen(list[0]);
+      setSubject(fill(list[0].subject));
+      setMessage(fill(list[0].body));
       onOpenChange(false);
     });
 
@@ -112,9 +143,34 @@ export function ReplyDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label className="text-[12px] text-muted-foreground">To</Label>
-            <div className="rounded-md border border-input bg-zinc-50 px-3 py-2 text-sm">{enquiry.email}</div>
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+            <div className="space-y-1.5">
+              <Label className="text-[12px] text-muted-foreground">To</Label>
+              <div className="truncate rounded-md border border-input bg-zinc-50 px-3 py-2 text-sm">{enquiry.email}</div>
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="h-[38px]">
+                  <FileText /> {chosen.name}
+                  <ChevronDown className="text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuLabel>Start from a template</DropdownMenuLabel>
+                {list.map((t) => (
+                  <DropdownMenuItem key={t.id} onSelect={() => use(t)} className="flex-col items-start gap-0">
+                    <span className="font-medium">{t.name}</span>
+                    <span className="w-full truncate text-[12px] text-muted-foreground">{fill(t.subject)}</span>
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <a href="/admin/emails" target="_blank" rel="noreferrer">
+                    <Settings2 /> Edit templates
+                  </a>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="reply-subject" className="text-[12px] text-muted-foreground">
@@ -133,11 +189,15 @@ export function ReplyDialog({
               rows={12}
               onChange={(ev) => setMessage(ev.target.value)}
               onKeyDown={(ev) => {
-                if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter" && !untouched) send();
+                if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter" && !blocked) send();
               }}
               className="leading-relaxed"
             />
-            <p className="text-[11px] text-muted-foreground">Blank lines start a new paragraph. ⌘↵ sends.</p>
+            {untouched ? (
+              <p className="text-[12px] font-medium text-amber-700">Write your reply in the empty space above; Send reply turns on once the message has changed.</p>
+            ) : (
+              <p className="text-[11px] text-muted-foreground">Blank lines start a new paragraph. ⌘↵ sends.</p>
+            )}
           </div>
         </div>
         <DialogFooter className="flex-wrap sm:justify-between">
@@ -150,9 +210,20 @@ export function ReplyDialog({
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
               Cancel
             </Button>
-            <Button onClick={send} disabled={pending || untouched || !subject.trim()} title={untouched ? "Write your reply first" : undefined}>
-              {pending ? <Loader2 className="animate-spin" /> : <Send />} Send reply
-            </Button>
+            {blocked && !pending ? (
+              // A disabled button gets no hover, so the reason sits on a wrapper.
+              <Tooltip content={blocked}>
+                <span tabIndex={0} className="inline-flex cursor-not-allowed rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" aria-label={`Send reply (unavailable): ${blocked}`}>
+                  <Button disabled className="pointer-events-none">
+                    <Send /> Send reply
+                  </Button>
+                </span>
+              </Tooltip>
+            ) : (
+              <Button onClick={send} disabled={pending}>
+                {pending ? <Loader2 className="animate-spin" /> : <Send />} Send reply
+              </Button>
+            )}
           </div>
         </DialogFooter>
       </DialogContent>

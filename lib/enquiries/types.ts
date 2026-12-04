@@ -24,6 +24,10 @@ export type EnquiryRecord = {
   emailSent: boolean;
   /** When to follow up, set in the admin inbox (null: no date). */
   followUpAt: string | null;
+  /** Which form it came from ("contact", or a form built on the Forms page). */
+  formId: string;
+  /** Answers to the form's other questions, with the label as it was asked. */
+  answers: { label: string; value: string }[];
 };
 
 export type EnquiryRow = {
@@ -41,9 +45,11 @@ export type EnquiryRow = {
   notes: string | null;
   email_sent: boolean;
   follow_up_at: string | null;
+  form_id: string;
+  answers: { label: string; value: string }[] | null;
 };
 
-export const ENQUIRY_COLUMNS = "id, created_at, first_name, last_name, email, phone, company, interests, message, source_page, status, notes, email_sent, follow_up_at";
+export const ENQUIRY_COLUMNS = "id, created_at, first_name, last_name, email, phone, company, interests, message, source_page, status, notes, email_sent, follow_up_at, form_id, answers";
 
 export function toEnquiry(r: EnquiryRow): EnquiryRecord {
   return {
@@ -61,10 +67,15 @@ export function toEnquiry(r: EnquiryRow): EnquiryRecord {
     notes: r.notes,
     emailSent: r.email_sent,
     followUpAt: r.follow_up_at ? new Date(r.follow_up_at).toISOString() : null,
+    formId: r.form_id ?? "contact",
+    answers: Array.isArray(r.answers) ? r.answers.filter((a) => a && typeof a.label === "string").map((a) => ({ label: a.label, value: String(a.value ?? "") })) : [],
   };
 }
 
 export const INTEREST_OPTIONS: readonly string[] = CONTACT.form.interests;
+
+/** Every interest option: the built-in ones first, then any others found on enquiries (added on the Forms page). */
+export const interestList = (enquiries: Pick<EnquiryRecord, "interests">[]) => [...new Set([...INTEREST_OPTIONS, ...enquiries.flatMap((e) => e.interests)])];
 
 /** Short labels for badges, in the same order as CONTACT.form.interests. */
 const SHORT = ["ERA Questionnaire", "FEST License", "Assumptions Help", "FernGrid-run ERAs", "FEST Training", "Power Systems Training", "Steady State Studies", "Other"];

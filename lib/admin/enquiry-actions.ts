@@ -137,16 +137,26 @@ export async function resendEnquiryNotification(id: string): Promise<ActionResul
     const supabase = await serverClient();
     const { data: r, error } = await supabase
       .from("enquiries")
-      .select("first_name, last_name, email, phone, company, interests, message, source_page, created_at")
+      .select("first_name, last_name, email, phone, company, interests, message, source_page, created_at, form_id, answers")
       .eq("id", id)
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!r) return { ok: false, error: "That enquiry no longer exists." };
     const { ready } = emailConfig();
     if (!ready) return { ok: false, error: "Email isn't set up yet: add RESEND_API_KEY, CONTACT_FROM and CONTACT_TO to the server's environment." };
+    const { data: form } = await supabase.from("forms").select("name, notify_to").eq("id", r.form_id).maybeSingle();
     const ok = await sendEnquiryEmail(
-      { firstName: r.first_name, lastName: r.last_name, email: r.email, phone: r.phone ?? "", business: r.company ?? "", interests: r.interests ?? [], message: r.message ?? "" },
-      { id, sourcePage: r.source_page, createdAt: r.created_at },
+      {
+        firstName: r.first_name,
+        lastName: r.last_name,
+        email: r.email,
+        phone: r.phone ?? "",
+        business: r.company ?? "",
+        interests: r.interests ?? [],
+        message: r.message ?? "",
+        answers: Array.isArray(r.answers) ? r.answers : [],
+      },
+      { id, sourcePage: r.source_page, createdAt: r.created_at, formId: r.form_id, formName: form?.name ?? "Contact form", notifyTo: form?.notify_to ?? [] },
     );
     if (!ok) return { ok: false, error: "The email service didn't accept it. Check the server log for the reason." };
     await supabase.from("enquiries").update({ email_sent: true }).eq("id", id);

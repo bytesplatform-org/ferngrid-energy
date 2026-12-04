@@ -5,6 +5,7 @@ import { EnquiriesView } from "@/components/admin/enquiries/enquiries-view";
 import { PageSkeleton } from "@/components/admin/shared/page-skeleton";
 import { requireAdmin } from "@/lib/admin/auth";
 import { listEnquiries } from "@/lib/admin/enquiry-data";
+import { listEmailTemplates, listForms } from "@/lib/admin/email-data";
 import { areaLocked } from "@/lib/admin/plans";
 
 export const metadata: Metadata = { title: "Enquiries" };
@@ -21,5 +22,12 @@ export default function Page() {
 async function Inbox() {
   const admin = await requireAdmin();
   if (areaLocked(admin.plan, "enquiries")) return <PlanGate area="enquiries">{null}</PlanGate>;
-  return <EnquiriesView enquiries={await listEnquiries()} />;
+  // Templates and form names are extras: the inbox still opens without them.
+  const soft = <T,>(p: Promise<T>, fallback: T) =>
+    p.catch((err) => {
+      console.error("[inbox]", err);
+      return fallback;
+    });
+  const [enquiries, templates, forms] = await Promise.all([listEnquiries(), soft(listEmailTemplates(), []), soft(listForms(), [])]);
+  return <EnquiriesView enquiries={enquiries} templates={templates} forms={forms.map((f) => ({ id: f.id, name: f.name }))} />;
 }

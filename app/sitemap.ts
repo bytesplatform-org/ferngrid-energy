@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { MetadataRoute } from "next";
 import { ROUTES, SITE } from "@/lib/content";
 import { listPublishedArticles } from "@/lib/articles/public";
+import { listPublishedForms } from "@/lib/forms/public";
 
 /**
  * Served at /sitemap.xml. Built from the `app` directory itself: every folder
@@ -81,5 +82,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }));
 
-  return [...pages, ...articles];
+  // Forms built in the admin (/forms/{id}); the contact form is /contact.
+  const forms: MetadataRoute.Sitemap = (
+    await listPublishedForms().catch((err) => {
+      console.error("sitemap: couldn't list forms.", err);
+      return [];
+    })
+  )
+    .filter((f) => !isExcluded(`/forms/${f.id}`))
+    .map((f) => ({
+      url: `${SITE.url}/forms/${f.id}`,
+      lastModified: f.updatedAt,
+      changeFrequency: "monthly",
+      priority: 0.5,
+    }));
+
+  return [...pages, ...articles, ...forms];
 }

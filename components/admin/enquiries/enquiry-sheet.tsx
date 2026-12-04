@@ -1,7 +1,26 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlarmClock, ArrowRight, Building2, CalendarClock, CalendarDays, Check, Globe, Kanban, Loader2, Mail, MailWarning, Phone, Reply, RotateCw, Save, Trash2, X } from "lucide-react";
+import {
+  AlarmClock,
+  ClipboardList,
+  ArrowRight,
+  Building2,
+  CalendarClock,
+  CalendarDays,
+  Check,
+  Globe,
+  Kanban,
+  Loader2,
+  Mail,
+  MailWarning,
+  Phone,
+  Reply,
+  RotateCw,
+  Save,
+  Trash2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { ENQUIRY_STATUSES, INTEREST_OPTIONS, STATUS_LABEL, fullName, type EnquiryRecord, type EnquiryStatus } from "@/lib/enquiries/types";
 import { deleteEnquiry, resendEnquiryNotification, saveEnquiryNotes, type EnquiryReply } from "@/lib/admin/enquiry-actions";
@@ -18,6 +37,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Textarea } from "@/components/admin/ui/textarea";
 import { Avatar } from "@/components/admin/shared/avatar";
 import { DeadlineChip } from "./deadline";
+import type { EmailTemplate } from "@/lib/email/settings";
 import { ReplyDialog, ReplyHistory } from "./reply";
 import { StatusBadge } from "./status";
 
@@ -37,12 +57,16 @@ const interestIndexes = (labels: string[]) => labels.map((l) => INTEREST_OPTIONS
 /** One enquiry: details, status, internal notes, reply, convert to a deal, delete. Changes are saved in Supabase. */
 export function EnquirySheet({
   enquiry,
+  formName,
+  templates,
   now,
   onClose,
   onStatus,
   onFollowUp,
 }: {
   enquiry: EnquiryRecord | null;
+  formName?: string;
+  templates: EmailTemplate[];
   now: number;
   onClose: () => void;
   /** Status and follow-up changes go through the inbox, so they show at once there too. */
@@ -90,7 +114,10 @@ export function EnquirySheet({
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
                   <StatusBadge status={e.status} /> Received {relativeTime(e.createdAt)}
                   {!e.emailSent && (
-                    <span className="inline-flex items-center gap-1 text-amber-700" title="The notification email to the team wasn't sent (email not set up, or it failed); the enquiry is only here.">
+                    <span
+                      className="inline-flex items-center gap-1 text-amber-700"
+                      title="The notification email to the team wasn't sent (email not set up, or it failed); the enquiry is only here."
+                    >
                       <MailWarning className="size-3.5" /> No notification email
                       <button
                         type="button"
@@ -150,6 +177,11 @@ export function EnquirySheet({
                   <Row icon={CalendarDays} label="Received">
                     {formatDateTime(e.createdAt)}
                   </Row>
+                  {e.formId !== "contact" && (
+                    <Row icon={ClipboardList} label="Form">
+                      {formName ?? e.formId}
+                    </Row>
+                  )}
                   {e.sourcePage && (
                     <Row icon={Globe} label="Sent from">
                       {e.sourcePage}
@@ -157,19 +189,35 @@ export function EnquirySheet({
                   )}
                 </section>
 
-                <section>
-                  <h3 className="mb-2.5 text-[13px] font-semibold">Interested in</h3>
-                  <ul className="space-y-2">
-                    {e.interests.map((i) => (
-                      <li key={i} className="flex items-start gap-2.5 rounded-xl bg-zinc-50 px-3 py-2.5 text-[13px] leading-snug">
-                        <span className="mt-px flex size-4 shrink-0 items-center justify-center rounded bg-brand text-brand-foreground">
-                          <Check className="size-3" />
-                        </span>
-                        {i}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
+                {e.answers.length > 0 && (
+                  <section>
+                    <h3 className="mb-2.5 text-[13px] font-semibold">Answers</h3>
+                    <dl className="divide-y divide-zinc-100 rounded-xl border border-border">
+                      {e.answers.map((a, i) => (
+                        <div key={i} className="px-4 py-2.5">
+                          <dt className="text-[12px] text-muted-foreground">{a.label}</dt>
+                          <dd className="mt-0.5 whitespace-pre-line text-[13px]">{a.value || <span className="text-muted-foreground">Not answered</span>}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </section>
+                )}
+
+                {e.interests.length > 0 && (
+                  <section>
+                    <h3 className="mb-2.5 text-[13px] font-semibold">Interested in</h3>
+                    <ul className="space-y-2">
+                      {e.interests.map((i) => (
+                        <li key={i} className="flex items-start gap-2.5 rounded-xl bg-zinc-50 px-3 py-2.5 text-[13px] leading-snug">
+                          <span className="mt-px flex size-4 shrink-0 items-center justify-center rounded bg-brand text-brand-foreground">
+                            <Check className="size-3" />
+                          </span>
+                          {i}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
 
                 <section>
                   <h3 className="mb-2.5 text-[13px] font-semibold">Message</h3>
@@ -265,6 +313,8 @@ export function EnquirySheet({
         <ReplyDialog
           key={e.id}
           enquiry={e}
+          formName={formName}
+          templates={templates}
           open={replying}
           onOpenChange={setReplying}
           onSent={(reply) => {

@@ -1,4 +1,4 @@
-import { INTEREST_OPTIONS, type EnquiryRecord } from "@/lib/enquiries/types";
+import { interestList, type EnquiryRecord } from "@/lib/enquiries/types";
 import { daysAgo, startOfDay } from "@/lib/admin/utils";
 
 const DAY = 86_400_000;
@@ -38,9 +38,14 @@ export function dashboardMetrics(enquiries: EnquiryRecord[]) {
   };
 }
 
-/** How often each contact-form option was ticked; `index` is its position in CONTACT.form.interests. */
+/**
+ * How often each contact-form option was ticked: the built-in options, then any
+ * added on the Forms page. `index` is the position in that same list, which the
+ * inbox's interest filter uses too.
+ */
 export function interestBreakdown(enquiries: EnquiryRecord[]) {
-  return INTEREST_OPTIONS.map((label, index) => ({ index, label, count: enquiries.filter((e) => e.interests.includes(label)).length }))
+  return interestList(enquiries)
+    .map((label, index) => ({ index, label, count: enquiries.filter((e) => e.interests.includes(label)).length }))
     .filter((x) => x.count > 0)
     .sort((a, b) => b.count - a.count);
 }
