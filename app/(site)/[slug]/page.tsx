@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound, permanentRedirect } from "next/navigation";
 import { SITE } from "@/lib/content";
+import { INDEXABLE } from "@/lib/seo";
 import { getPublishedArticle, getRedirect, listPublishedArticles } from "@/lib/articles/public";
 import { parseImageUrl, stripSize } from "@/lib/articles/images";
 import { articleJsonLd, faqJsonLd, jsonLdString } from "@/lib/articles/jsonld";
@@ -52,6 +53,7 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
     title: { absolute: title },
     description,
     alternates: { canonical: `/${a.slug}` },
+    robots: INDEXABLE,
     authors: [{ name: a.authorName }],
     openGraph: {
       type: "article",

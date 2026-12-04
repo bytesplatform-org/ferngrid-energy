@@ -23,14 +23,16 @@ const geistMono = Geist_Mono({
 
 /**
  * Site-wide fallback for routes with no metadata of their own (the 404 page);
- * each page sets its own via `pageMetadata` in lib/seo.ts. The canonical is left
- * out so such a route never claims to be the home page.
+ * each page sets its own via `pageMetadata` in lib/seo.ts. The canonical and
+ * the robots tag are left out so such a route never claims to be the home page
+ * or asks to be indexed.
  */
 const homeDefaults = pageMetadata("home");
 
 export const metadata: Metadata = {
   ...homeDefaults,
   alternates: undefined,
+  robots: undefined,
   openGraph: { ...homeDefaults.openGraph, url: undefined },
   metadataBase: new URL(SITE.url),
   verification: {

@@ -112,6 +112,9 @@ const OG_IMAGE = {
   alt: "Wind turbines along a snow-covered ridge",
 };
 
+/** Explicit `<meta name="robots" content="index, follow">` for public pages. */
+export const INDEXABLE = { index: true, follow: true } as const;
+
 /**
  * Full metadata for one page. Open Graph and Twitter are repeated here in full
  * because Next replaces those objects per segment rather than merging them.
@@ -126,6 +129,7 @@ export function pageMetadata(page: keyof typeof SEO): Metadata {
     description,
     keywords: [...keywords],
     alternates: { canonical: url },
+    robots: INDEXABLE,
     openGraph: {
       type: "website",
       siteName: SITE.name,
