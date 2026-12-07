@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { defaultContent, type SiteContent } from "@/lib/admin/site-content";
 import { publicClient } from "@/lib/supabase/public";
+import { withHardcodedHome } from "./hardcoded-copy";
 import { mergeShape } from "./merge";
 import { cleanBlockStyle } from "./sanitize";
 import type { BlockStyle } from "./style";
@@ -22,7 +23,8 @@ export async function getSiteContent(): Promise<SiteContent> {
   const { data, error } = await db.from("site_content").select("key, data");
   if (error) throw new Error(`Couldn't load the site content: ${error.message}`);
   const saved = Object.fromEntries((data ?? []).map((r) => [r.key, r.data]));
-  return mergeShape(defaults, saved);
+  // TEMPORARY: Home's Our Software / Our Services copy is pinned in code; see lib/site/hardcoded-copy.ts.
+  return withHardcodedHome(mergeShape(defaults, saved));
 }
 
 /** Design overrides per field path (sanitized again on read). */

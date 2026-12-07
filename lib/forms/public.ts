@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { withHardcodedInterests } from "@/lib/site/hardcoded-copy";
 import { publicClient } from "@/lib/supabase/public";
 import { BUILT_IN_CONTACT, CONTACT_FORM_ID, FORMS_TAG, FORM_COLUMNS, FORM_ID_RE, toForm, type FormDef, type FormRow } from "./types";
 
@@ -24,7 +25,8 @@ export async function getPublishedForm(id: string): Promise<FormDef | null> {
 /** The contact form's options and extra questions; the built-in form if the database has none. */
 export async function getContactForm(): Promise<FormDef> {
   try {
-    return (await getPublishedForm(CONTACT_FORM_ID)) ?? BUILT_IN_CONTACT;
+    // TEMPORARY: two interest options renamed in code; see lib/site/hardcoded-copy.ts.
+    return withHardcodedInterests((await getPublishedForm(CONTACT_FORM_ID)) ?? BUILT_IN_CONTACT);
   } catch (err) {
     console.error("[forms] contact form not loaded, using the built-in one:", err);
     return BUILT_IN_CONTACT;
