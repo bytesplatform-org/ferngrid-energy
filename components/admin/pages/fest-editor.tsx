@@ -22,6 +22,7 @@ export function FestEditor() {
               <TextField label="Product name" path={["festPage", "title"]} />
               <TextField label="Acronym" path={["festPage", "acronym"]} hint="Also the page's title in browser tabs." />
             </FieldGrid>
+            <TextField label="Main heading (H1)" path={["festPage", "heading"]} hint="Read by search engines and screen readers; not shown on screen." />
             <TextField label="Pricing call to action" path={["festPage", "pricingCta"]} />
           </SectionCard>
         </SectionPanel>

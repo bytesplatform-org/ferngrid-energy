@@ -213,7 +213,7 @@ export function NercHero() {
 
         <div className="absolute inset-x-0 top-0 h-svh min-h-[560px]">
           <h1 id="nerc-title" className="sr-only">
-            {NERC.title}
+            {NERC.heading}
           </h1>
 
           {/* Below the scan line: the standard's name */}

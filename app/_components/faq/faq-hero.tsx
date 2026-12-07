@@ -279,8 +279,11 @@ export function FaqHero({
 
           {/* Title */}
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-5">
-            <h1
-              id="faq-title"
+            <h1 id="faq-title" className="sr-only">
+              {FAQ.heading}
+            </h1>
+            <p
+              aria-hidden
               data-fqh-title
               className="font-condensed max-w-[12ch] text-center text-[clamp(3.4rem,10.5vw,11rem)] leading-[0.86] text-paper uppercase md:max-w-none"
             >
@@ -299,7 +302,7 @@ export function FaqHero({
                   </span>
                 </Fragment>
               ))}
-            </h1>
+            </p>
           </div>
 
           {/* Bottom bar */}

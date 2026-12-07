@@ -41,6 +41,7 @@ function Hero() {
     <>
       <SectionCard title="Title" description={where("nerc", "hero")}>
         <TextField label="Title" path={["nerc", "title"]} className="md:max-w-md" hint="Also the page title in browser tabs." />
+        <TextField label="Main heading (H1)" path={["nerc", "heading"]} hint="Read by search engines and screen readers; not shown on screen." />
         <TextAreaField label="Requirement line" path={["nercFragments", "requireLine"]} rows={3} hint="Revealed after the title as you scroll." />
         <StringListField
           label="Underlined phrases"

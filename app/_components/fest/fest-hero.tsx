@@ -207,7 +207,7 @@ export function FestHero() {
 
         <div className="absolute inset-x-0 top-0 h-svh min-h-[560px]">
           <h1 id="fest-title" className="sr-only">
-            {FEST_PAGE.title} {FEST_PAGE.acronym}
+            {FEST_PAGE.heading}
           </h1>
 
           <div

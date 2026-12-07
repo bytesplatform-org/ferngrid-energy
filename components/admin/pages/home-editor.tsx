@@ -15,6 +15,7 @@ export function HomeEditor() {
               <TextField label="Headline" path={["home", "hero", "title"]} />
               <TextField label="Tagline" path={["home", "hero", "tagline"]} hint="Shown word by word as the hero scrolls." />
             </FieldGrid>
+            <TextField label="Main heading (H1)" path={["home", "hero", "heading"]} hint="Read by search engines and screen readers; not shown on screen." />
           </SectionCard>
           <SectionCard title="Buttons" description="Along the bottom of the hero">
             <div className="grid gap-4 lg:grid-cols-3">

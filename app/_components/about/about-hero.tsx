@@ -235,7 +235,7 @@ export function AboutHero() {
 
         <div className="absolute inset-x-0 top-0 h-svh min-h-[560px]">
           <h1 id="about-title" className="sr-only">
-            {ABOUT.title}
+            {ABOUT.heading}
           </h1>
 
           {/* The founding sentence, behind the title */}

@@ -68,8 +68,12 @@ export async function Hero() {
             Balanced lockup: a semibold FERNGRID over a light ENERGY, sized so both
             lines run the same width; LLC sits as a fern badge on a full-width rule.
           */}
-          <h1
-            id="hero-title"
+          {/* The H1 (for search engines and screen readers); the wordmark below is what shows. */}
+          <h1 id="hero-title" className="sr-only">
+            {hero.heading}
+          </h1>
+          <div
+            aria-hidden
             className="font-display inline-flex flex-col items-stretch uppercase"
           >
             <span
@@ -103,7 +107,7 @@ export async function Hero() {
                 className="h-px flex-1 bg-gradient-to-l from-transparent to-paper/80"
               />
             </span>
-          </h1>
+          </div>
         </div>
 
         <div

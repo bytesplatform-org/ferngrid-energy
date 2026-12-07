@@ -143,8 +143,11 @@ export function ContactHero() {
         <div className="absolute inset-x-0 top-0 h-svh min-h-[600px]">
           {/* Title */}
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-5 [perspective:900px]">
-            <h1
-              id="contact-title"
+            <h1 id="contact-title" className="sr-only">
+              {CONTACT.heading}
+            </h1>
+            <p
+              aria-hidden
               data-ch-title
               className="font-condensed text-[clamp(4.2rem,16vw,17rem)] leading-[0.85] whitespace-nowrap text-paper uppercase will-change-transform"
             >
@@ -158,7 +161,7 @@ export function ContactHero() {
                   {c}
                 </span>
               ))}
-            </h1>
+            </p>
           </div>
 
           {/* Bottom bar */}

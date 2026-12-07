@@ -371,8 +371,9 @@ export function EraScene() {
         <div className="pointer-events-none absolute inset-0 grid place-items-center px-5 text-center">
           <h2
             id="era-title"
-            className="font-condensed max-w-[12ch] text-[clamp(3.25rem,10.5vw,12rem)] leading-[0.88] uppercase"
+            className="font-condensed max-w-[14ch] text-[clamp(3.25rem,min(10.5vw,14svh),12rem)] leading-[0.88] uppercase"
           >
+            {/* Capped by the screen height too, so a long heading still fits a short screen. */}
             <MaskedBlock
               path={[...REQ, "heading"]}
               text={NERC.requirements.heading}

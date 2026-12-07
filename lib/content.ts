@@ -66,6 +66,8 @@ export const BLOG = {
 export const HOME = {
   hero: {
     title: "FernGrid Energy LLC",
+    /** Main heading (H1): read by search engines and screen readers; the wordmark is what shows. */
+    heading: "BAL-007-1 Compliance Solutions for Balancing Authorities",
     tagline: "Reliable Software Starts with Reliable Engineering",
     /** `visible: false` hides a button (set from the admin panel). */
     buttons: {
@@ -79,12 +81,12 @@ export const HOME = {
   triad: ["Software", "Services", "Training"],
 
   ourSoftware: {
-    title: "Our Software",
-    body: "FernGrid Energy’s Fuel and Energy Security Tool (FEST) simplifies Near Term Energy Reliability Assessments (ERA), helping Balancing Authorities prepare for their upcoming NERC compliance requirements. Beginning April 2027, Balancing Authorities will now be required to conduct Near Term ERAs to maintain compliance with NERC BAL-007-1.",
+    title: "BAL-007-1 Compliance Software",
+    body: "FernGrid Energy’s Fuel and Energy Security Tool (FEST) is Near-Term Energy Reliability Assessment (ERA) software that helps Balancing Authorities prepare for their upcoming NERC compliance requirements. Beginning April 2027, Balancing Authorities will now be required to conduct Near-Term ERAs to maintain compliance with NERC BAL-007-1. Unlike NERC compliance automation tools that track documents and evidence, FEST brings energy reliability assessment automation to the studies themselves.",
     /** Phrases in the paragraph that light up in fern. */
     highlights: [
       "Fuel and Energy Security Tool (FEST)",
-      "Near Term Energy Reliability Assessments (ERA)",
+      "Near-Term Energy Reliability Assessment (ERA) software",
       "Balancing Authorities",
       "April 2027",
       "NERC BAL-007-1",
@@ -95,8 +97,8 @@ export const HOME = {
   },
 
   ourServices: {
-    title: "Our Services",
-    body: "Leverage FernGrid Energy’s technical expertise to confidently run Near Term ERAs required by NERC’s BAL-007-1 standard. From developing study assumptions and executing FEST studies, to analyzing and validating Near Term ERA results, FernGrid Energy provides the support you need to streamline your fuel security assessments and meet evolving reliability requirements.",
+    title: "BAL-007-1 Near-Term ERA Studies",
+    body: "Leverage FernGrid Energy’s technical expertise to confidently run the Near-Term ERAs required by NERC’s BAL-007-1 standard. From developing study assumptions and executing FEST studies, to analyzing and validating Near-Term ERA results, FernGrid Energy provides the Balancing Authority compliance solutions you need to streamline your fuel security assessments and meet evolving reliability requirements.",
   },
 
   trainingServices: {
@@ -128,6 +130,8 @@ export const HOME = {
 
 export const NERC = {
   title: "NERC BAL-007-1",
+  /** Main heading (H1): read by search engines and screen readers; the title above is what shows. */
+  heading: "NERC BAL-007-1: Near-Term Energy Reliability Assessments",
   /** Label at the left of the hero's bottom bar. */
   heroLabel: "FernGrid Energy LLC",
   eraDifference: {
@@ -151,11 +155,11 @@ export const NERC = {
     button: { label: "Explore FEST", href: ROUTES.fest, visible: true },
     /** Label under the logo at the centre of the diagram. */
     coreLabel: "FEST",
-    body: "FernGrid Energy’s Fuel and Energy Security Tool (FEST) was explicitly developed to run Near-Term ERAs for Balancing Authorities, developing generation dispatches for each hour to meet demand and maintain adequate operating reserves. Simultaneously, FEST accounts for interface limits, demand response programs, site generator fuel storage constraints, natural gas pipeline fuel scarcity, and generators’ operating temperature limits. These dispatches are then evaluated to forecast potential Energy Emergencies.",
+    body: "FernGrid Energy’s Fuel and Energy Security Tool (FEST) is one of the NERC energy reliability assessment tools available to Balancing Authorities, and was explicitly developed to run Near-Term ERAs, developing generation dispatches for each hour to meet demand and maintain adequate operating reserves. Simultaneously, FEST accounts for interface limits, demand response programs, site generator fuel storage constraints, natural gas pipeline fuel scarcity, and generators’ operating temperature limits. These dispatches are then evaluated to forecast potential Energy Emergencies.",
   },
 
   requirements: {
-    heading: "New BAL-007-1 Requirements",
+    heading: "New BAL-007-1 Requirements for Balancing Authority Compliance",
     /** Phrases in the heading set in fern (scenarios section). */
     highlights: ["BAL-007-1"],
     /**
@@ -170,7 +174,7 @@ export const NERC = {
       { title: "Transmission Limitations", callouts: ["BES transmission", "Internal transfer\nlimits"] },
     ],
     intro:
-      "As of April 2027, NERC Standard BAL-007-1 will require Balancing Authorities (BAs) to conduct Near Term Energy Reliability Assessments (ERA) that account for",
+      "As of April 2027, NERC Standard BAL-007-1 will require Balancing Authorities (BAs) to conduct Near-Term Energy Reliability Assessments (ERAs) that account for",
     accountFor: [
       "Forecasted or assumed hourly load profiles",
       "Generation operational limitations (including fuel supply and temperature considerations)",
@@ -230,7 +234,7 @@ export const FRAGMENTS = {
   serviceSteps: [
     "Developing study assumptions",
     "Executing FEST studies",
-    "Analyzing Near Term ERA results",
+    "Analyzing Near-Term ERA results",
   ],
   /** Offerings lifted from the Training Services paragraph. */
   trainingOfferings: ["FEST documentation", "On-demand demonstration videos", "General Power Systems Training"],
@@ -268,6 +272,8 @@ export const FEST_MODEL: readonly FestNode[] = [
 
 export const ABOUT = {
   title: "About Us",
+  /** Main heading (H1): read by search engines and screen readers; the title above is what shows. */
+  heading: "About FernGrid Energy",
   /** Hero extras: the founding sentence shown behind the title, and the label in the bottom bar. */
   hero: {
     statement:
@@ -309,7 +315,7 @@ export const ABOUT_FRAGMENTS = {
 export const NERC_FRAGMENTS = {
   /** First clause of the requirements intro. */
   requireLine:
-    "As of April 2027, NERC Standard BAL-007-1 will require Balancing Authorities (BAs) to conduct Near Term Energy Reliability Assessments (ERA)",
+    "As of April 2027, NERC Standard BAL-007-1 will require Balancing Authorities (BAs) to conduct Near-Term Energy Reliability Assessments (ERAs)",
   /** Phrases in the requirement line set in fern with an underline (NERC hero). */
   requireUnderlines: ["As of April 2027"],
   /** Date label at the right of the NERC hero's bottom bar. */
@@ -356,11 +362,13 @@ export type FestPackage = {
 export const FEST_PAGE = {
   title: "Fuel and Energy Security Tool",
   acronym: "FEST",
+  /** Main heading (H1): read by search engines and screen readers; the title above is what shows. */
+  heading: "FEST: Near-Term Energy Reliability Assessment Software",
   pricingCta: "Contact Us for Details on Package Pricing",
-  modelHeading: "Fuel and Energy Security Tool (FEST) and Near Term ERAs",
+  modelHeading: "Fuel and Energy Security Tool (FEST) and Near-Term ERAs",
   /** Revision 2 (client copy): the side text beside the four requirement boxes names all four. */
   requirementsIntro:
-    "As of April 2027, NERC Standard BAL-007-1 will require Balancing Authorities to conduct Near Term Energy Reliability Assessments that account for forecasted or assumed hourly load profiles, generation operational limitations, energy transfers with other BAs, and known transfer limits.",
+    "As of April 2027, NERC Standard BAL-007-1 will require Balancing Authorities to conduct Near-Term Energy Reliability Assessments that account for forecasted or assumed hourly load profiles, generation operational limitations, energy transfers with other BAs, and known transfer limits. As BAL-007-1 energy reliability assessment software, FEST models all four, and its results sit alongside your other operational compliance tools.",
   /**
    * Revision 3 (client copy): the section after the hero — what FEST does, then
    * its fuel tracking. The heading is ours (the client's slides have none).
@@ -369,7 +377,7 @@ export const FEST_PAGE = {
     heading: "Built for Near-Term ERAs",
     dispatch:
       "FEST performs Near-Term ERAs for Balancing Authorities by developing hourly generation dispatches that meet demand and maintain operating reserves while accounting for transmission limits, demand response, fuel availability, natural gas constraints, and generator temperature limits. The resulting dispatches are then assessed for potential Energy Emergencies in accordance with BAL-007-1.",
-    fuel: "Fuel scarcity is a critical consideration in Near-Term ERAs, yet most traditional capacity and resource adequacy software does not track inventoried fuel storage, such as oil and coal, as they deplete over time. FernGrid Energy’s Fuel and Energy Security Tool (FEST) is specifically built to fill this gap, tracking fuel inventory over time and modeling fuel deliveries to help Balancing Authorities accurately assess fuel availability.",
+    fuel: "Fuel scarcity is a critical consideration in Near-Term ERAs, yet most traditional capacity and resource adequacy software does not track inventoried fuel storage, such as oil and coal, as they deplete over time. FernGrid Energy’s Fuel and Energy Security Tool (FEST) is Balancing Authority energy planning software specifically built to fill this gap, tracking fuel inventory over time and modeling fuel deliveries to help Balancing Authorities accurately assess fuel availability.",
     fuelDelivery: "Fuel delivery",
   },
   /** Short labels for the four requirements around the Base Scenario (client copy). */
@@ -379,7 +387,7 @@ export const FEST_PAGE = {
     "Energy transfers with Neighbors",
     "Known Transmission Limits",
   ],
-  packagesHeading: "Our Packages",
+  packagesHeading: "FEST Packages: NERC Compliance Software for Balancing Authorities",
   /** Card order as on the live page. Card bullets: Revision 2 shortened client copy (three lines each). */
   packages: [
     {
@@ -387,7 +395,7 @@ export const FEST_PAGE = {
       title: "Standard Software License",
       items: ["One Year of FEST License + 10 Free Hours of Support", "No Reserved Retainer Months", "Customer Run Near-Term ERAs"],
       label: "Basic Package:",
-      body: "FernGrid Energy’s Basic Package is ideal for customers with a technically savvy Subject Matter Expert (SME) on staff. This SME will be responsible for updating key study inputs like Generator Fuel Survey Results and Forecasted Load/Temperature Shapes to maintain accurate Near Term ERA results. The customer will be responsible for running NERC BAL-007-1 Near Term ERAs using FEST.",
+      body: "FernGrid Energy’s Basic Package is ideal for customers with a technically savvy Subject Matter Expert (SME) on staff. This SME will be responsible for updating key study inputs like Generator Fuel Survey Results and Forecasted Load/Temperature Shapes to maintain accurate Near-Term ERA results. The customer will be responsible for running NERC BAL-007-1 Near-Term ERAs using FEST.",
     },
     {
       id: "standard",
@@ -395,14 +403,14 @@ export const FEST_PAGE = {
       featured: true,
       items: ["One Year of FEST License + 10 Free Hours of Support", "1-2 Retainer Months (10% Discount)", "Customer Run Near-Term ERAs"],
       label: "Standard Package:",
-      body: "The Standard Package includes dedicated monthly support hours with FernGrid Energy to help configure and automate customer-specific study inputs, such as Generator Fuel Survey Results and Forecasted Load/Temperature Shapes. This package is well suited for customers with an in-house Subject Matter Expert (SME) who can collaborate with FernGrid Energy to establish study assumptions, provide representative input data, and learn the automated workflow. The customer SME will ultimately run NERC BAL-007-1 Near Term ERAs using FEST.",
+      body: "The Standard Package includes dedicated monthly support hours with FernGrid Energy to help configure and automate customer-specific study inputs, such as Generator Fuel Survey Results and Forecasted Load/Temperature Shapes. This package is well suited for customers with an in-house Subject Matter Expert (SME) who can collaborate with FernGrid Energy to establish study assumptions, provide representative input data, and learn the automated workflow. The customer SME will ultimately run NERC BAL-007-1 Near-Term ERAs using FEST.",
     },
     {
       id: "premium",
       title: "FernGrid Energy Run BAL-007-1 Studies",
       items: ["One Year of FEST License + 10 Free Hours of Support", "12 Retainer Months (15% Discount)", "FernGrid Energy Run Near-Term ERAs"],
       label: "Premium Package:",
-      body: "The Premium Package provides dedicated monthly support from FernGrid Energy for one year to manage your Near Term ERA process from start to finish. Our team will establish study assumptions with your SME, run/review FEST's Near Term ERA results, and deliver Near Term ERA results for NERC BAL-007-1 compliance. FernGrid Energy will be responsible for running NERC BAL 007-1 Near Term ERAs using FEST.",
+      body: "The Premium Package provides dedicated monthly support from FernGrid Energy for one year to manage your Near-Term ERA process from start to finish. Our team will establish study assumptions with your SME, run/review FEST's Near-Term ERA results, and deliver Near-Term ERA results for NERC BAL-007-1 compliance. FernGrid Energy will be responsible for running NERC BAL-007-1 Near-Term ERAs using FEST.",
     },
   ] as readonly FestPackage[],
 } as const;
@@ -432,8 +440,10 @@ const NERC_RATIONALE: FaqLink = {
 };
 const p = (...parts: (string | FaqLink)[]): FaqPara => ({ type: "p", parts });
 
-export const FAQ: { title: string; categories: readonly FaqCategory[] } = {
+export const FAQ: { title: string; heading: string; categories: readonly FaqCategory[] } = {
   title: "Frequently Asked Questions",
+  /** Main heading (H1): read by search engines and screen readers; the title above is what shows. */
+  heading: "BAL-007-1 and Near-Term ERA: Frequently Asked Questions",
   categories: [
     {
       id: "bal-007-1",
@@ -606,8 +616,10 @@ export const FAQ: { title: string; categories: readonly FaqCategory[] } = {
 
 export const CONTACT = {
   title: "Contact Us",
+  /** Main heading (H1): read by search engines and screen readers; the title above is what shows. */
+  heading: "Contact FernGrid Energy",
   intro:
-    "If you’re interested in exploring the potential of the Fuel and Energy Security Tool or FernGrid Energy’s consulting services, please provide your information, and we will contact you soon.",
+    "If you’re interested in exploring the potential of the Fuel and Energy Security Tool for Near-Term Energy Reliability Assessments (ERAs) or FernGrid Energy’s BAL-007-1 consulting services, please provide your information, and we will contact you soon.",
   outro: "We look forward to connecting with you.",
   form: {
     heading: "Contact Us",
@@ -623,8 +635,8 @@ export const CONTACT = {
     interests: [
       "A free Near-Term ERA Assumptions Questionnaire designed to plan Near-Term ERA Study Scenarios",
       "One year license of Fuel and Energy Security Tool (FEST)",
-      "Assistance developing initial NERC BAL-007-1 Near Term ERA assumptions",
-      "FernGrid Energy run NERC BAL 007-1 Near Term ERAs",
+      "Assistance developing initial NERC BAL-007-1 Near-Term ERA assumptions",
+      "FernGrid Energy run NERC BAL-007-1 Near-Term ERAs",
       "Fuel and Energy Security Tool (FEST) Training",
       "General Power Systems Training",
       "Steady State Power Systems Studies",
