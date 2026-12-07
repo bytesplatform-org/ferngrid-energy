@@ -64,10 +64,10 @@ export function HeroStage({ backdrop, children }: { backdrop: ReactNode; childre
         const section = sectionRef.current!;
         const words = section.querySelectorAll<HTMLElement>("[data-hero-word]");
 
-        // Annotations + LLC ring draw in (they start hidden via their classes).
+        // Annotations draw in (they start hidden via their classes).
         const drawAnnotations = (tl: gsap.core.Timeline, at: number) =>
           tl
-            .set("[data-anno], [data-llc-ring]", { autoAlpha: 1 }, at)
+            .set("[data-anno]", { autoAlpha: 1 }, at)
             .fromTo(
               "[data-anno-path]",
               { strokeDashoffset: 1 },
@@ -81,7 +81,7 @@ export function HeroStage({ backdrop, children }: { backdrop: ReactNode; childre
             );
 
         // Entrance, played on the loader's exit timeline as the panel lifts: the
-        // scene settles from a zoom, then the lockup, LLC, grid and buttons.
+        // scene settles from a zoom, then the lockup, grid and buttons.
         // fromTo with explicit end states, so a repeated registration (React
         // StrictMode runs effects twice in dev) can never leave anything hidden.
         let unregister: (() => void) | undefined;
@@ -94,12 +94,6 @@ export function HeroStage({ backdrop, children }: { backdrop: ReactNode; childre
                 { yPercent: 55, autoAlpha: 0, filter: "blur(14px)" },
                 { yPercent: 0, autoAlpha: 1, filter: "blur(0px)", duration: 1.1, stagger: 0.12, ease: "expo.out" },
                 0.95,
-              )
-              .fromTo(
-                "[data-wm-llc]",
-                { scaleX: 0.4, autoAlpha: 0 },
-                { scaleX: 1, autoAlpha: 1, duration: 1, ease: "expo.out" },
-                1.25,
               )
               .fromTo(
                 "[data-hero-cta]",

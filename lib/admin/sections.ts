@@ -43,7 +43,7 @@ export const SECTIONS: Record<ContentPageId, Section[]> = {
       id: "hero",
       label: "Hero",
       where: "About · the title, the founding sentence behind it, and the bottom bar",
-      paths: [["about", "title"], ["about", "heading"], ["about", "hero"], ["aboutFragments", "founded"], ["aboutFragments", "year"]],
+      paths: [["about", "heading"], ["about", "hero"], ["aboutFragments", "founded"], ["aboutFragments", "year"]],
     },
     {
       id: "expertise",
@@ -55,7 +55,7 @@ export const SECTIONS: Record<ContentPageId, Section[]> = {
     { id: "media", label: "Images", where: "About page media", paths: [] },
   ],
   nerc: [
-    { id: "hero", label: "Hero", where: "NERC BAL-007-1 · the title, the requirement line and the bottom bar", paths: [["nerc", "title"], ["nerc", "heading"], ["nerc", "heroLabel"], ["nercFragments", "requireLine"], ["nercFragments", "requireUnderlines"], ["nercFragments", "asOf"]] },
+    { id: "hero", label: "Hero", where: "NERC BAL-007-1 · the title, the requirement line and the bottom bar", paths: [["nerc", "heading"], ["nerc", "heroLabel"], ["nercFragments", "requireLine"], ["nercFragments", "requireUnderlines"], ["nercFragments", "asOf"]] },
     {
       id: "difference",
       label: "ERAs vs. Studies",
@@ -103,7 +103,7 @@ export const SECTIONS: Record<ContentPageId, Section[]> = {
     { id: "media", label: "Images", where: "FAQ page media", paths: [] },
   ],
   contact: [
-    { id: "intro", label: "Intro", where: "Contact · above the form", paths: [["contact", "title"], ["contact", "heading"], ["contact", "intro"], ["contact", "outro"]] },
+    { id: "intro", label: "Intro", where: "Contact · above the form", paths: [["contact", "heading"], ["contact", "intro"], ["contact", "outro"]] },
     { id: "form", label: "Contact Form", where: "Contact · the enquiry form", paths: [["contact", "form"]] },
     { id: "media", label: "Images", where: "Contact page media", paths: [] },
   ],

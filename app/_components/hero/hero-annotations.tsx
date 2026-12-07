@@ -96,31 +96,3 @@ export function HeroAnnotations() {
     </div>
   );
 }
-
-/** Hand-drawn ring around the LLC badge. */
-export function LlcRing() {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 200 80"
-      preserveAspectRatio="none"
-      className="pointer-events-none absolute top-[-55%] left-[-38%] h-[210%] w-[176%] overflow-visible motion-safe:[.js_&]:invisible motion-safe:[.js_&]:opacity-0"
-      data-llc-ring
-    >
-      <ellipse
-        data-anno-path
-        cx="100"
-        cy="40"
-        rx="96"
-        ry="34"
-        transform="rotate(-4 100 40)"
-        pathLength={1}
-        strokeDasharray="1 1"
-        fill="none"
-        stroke="var(--color-fern)"
-        strokeWidth={1.25}
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
-  );
-}

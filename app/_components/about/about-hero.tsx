@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef } from "react";
+import { Fragment, useRef } from "react";
 import { Block } from "../content/block";
 import { useContent } from "../content/content-provider";
 import { useMediaImage } from "../content/media";
@@ -19,29 +19,36 @@ const jitter = (i: number, salt: number) => {
   return v - Math.floor(v); // 0–1
 };
 
-function Title({ chars }: { chars: string[] }) {
+function Title({ words }: { words: string[] }) {
+  let n = 0;
   return (
-    <p
+    <span
       aria-hidden
-      className="font-condensed flex justify-center text-[clamp(4rem,19vw,20rem)] leading-[0.82] whitespace-nowrap text-paper uppercase [transform-style:preserve-3d]"
+      className="block [transform-style:preserve-3d]"
     >
-      {chars.map((c, i) => (
-        // outer span: the scroll fly-through; inner span: the entrance
-        <span
-          key={i}
-          data-ah-fly={i}
-          className="inline-block will-change-transform [transform-style:preserve-3d]"
-        >
-          <span
-            data-ah-char
-            className="inline-block"
-            style={{ whiteSpace: "pre" }}
-          >
-            {c}
+      {words.map((w, wi) => (
+        <Fragment key={wi}>
+          {wi > 0 && " "}
+          <span className="inline-block whitespace-nowrap [transform-style:preserve-3d]">
+            {w.split("").map((c) => {
+              const i = n++;
+              return (
+                // outer span: the scroll fly-through; inner span: the entrance
+                <span
+                  key={i}
+                  data-ah-fly={i}
+                  className="inline-block will-change-transform [transform-style:preserve-3d]"
+                >
+                  <span data-ah-char className="inline-block">
+                    {c}
+                  </span>
+                </span>
+              );
+            })}
           </span>
-        </span>
+        </Fragment>
       ))}
-    </p>
+    </span>
   );
 }
 
@@ -57,7 +64,9 @@ export function AboutHero() {
   const { about: ABOUT, aboutFragments: ABOUT_FRAGMENTS } = useContent();
   /** The founding sentence behind the title, with its highlighted phrases. */
   const FOUNDING = markWords(ABOUT.hero.statement, ABOUT.hero.highlights);
-  const TITLE_CHARS = ABOUT.title.split("");
+  const TITLE_WORDS = ABOUT.heading.split(" ");
+  /** Letters only (no spaces): one fly-through per letter. */
+  const TITLE_CHARS = TITLE_WORDS.join("").split("");
   const CENTER = (TITLE_CHARS.length - 1) / 2;
   const bannerImg = useMediaImage(
     "aboutBanner",
@@ -234,10 +243,6 @@ export function AboutHero() {
         />
 
         <div className="absolute inset-x-0 top-0 h-svh min-h-[560px]">
-          <h1 id="about-title" className="sr-only">
-            {ABOUT.heading}
-          </h1>
-
           {/* The founding sentence, behind the title */}
           <Block
             path={["about", "hero", "statement"]}
@@ -265,9 +270,13 @@ export function AboutHero() {
           {/* Title (the camera flies through it on scroll) */}
           <div
             data-ah-text
-            className="absolute inset-0 flex items-center justify-center [perspective:900px]"
+            className="absolute inset-0 flex items-center justify-center px-5 [perspective:900px]"
           >
-            <Title chars={TITLE_CHARS} />
+            {/* The page's H1 is the big title ("Main heading (H1)" in the admin). */}
+            <h1 id="about-title" className="font-condensed max-w-[16ch] text-center text-[clamp(3rem,11vw,12rem)] leading-[0.82] text-balance text-paper uppercase [transform-style:preserve-3d]">
+              <span className="sr-only">{ABOUT.heading}</span>
+              <Title words={TITLE_WORDS} />
+            </h1>
           </div>
 
           {/* Bottom bar */}

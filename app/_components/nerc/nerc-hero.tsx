@@ -24,7 +24,9 @@ const DRIFT = 22;
  */
 export function NercHero() {
   const { nerc: NERC, nercFragments: NERC_FRAGMENTS } = useContent();
-  const TITLE = NERC.title.split("");
+  const TITLE_WORDS = NERC.heading.split(" ");
+  /** Letters only (no spaces), in the order the glyph spans render. */
+  const TITLE = TITLE_WORDS.join("").split("");
   const plant = useMediaImage(
     "nercHero",
     plantImg,
@@ -45,7 +47,7 @@ export function NercHero() {
           glyphs.forEach((g, i) => {
             const lockAt = 0.25 + (i / glyphs.length) * 0.65;
             const final = TITLE[i];
-            if (final === " " || decode.p >= lockAt) {
+            if (decode.p >= lockAt) {
               g.textContent = final;
               g.dataset.locked = "1";
             } else {
@@ -212,37 +214,40 @@ export function NercHero() {
         />
 
         <div className="absolute inset-x-0 top-0 h-svh min-h-[560px]">
-          <h1 id="nerc-title" className="sr-only">
-            {NERC.heading}
-          </h1>
-
           {/* Below the scan line: the standard's name */}
           <div
             data-nh-before
-            aria-hidden
             className="absolute inset-0 flex items-center justify-center px-5"
           >
-            <p
+            {/* The page's H1 is the big title ("Main heading (H1)" in the admin). */}
+            <h1
+              id="nerc-title"
               data-nh-title
-              className="font-condensed flex text-[clamp(3.2rem,13vw,15rem)] leading-none whitespace-nowrap text-paper uppercase"
+              className="font-condensed max-w-[20ch] text-center text-[clamp(2.4rem,6.8vw,8rem)] leading-[0.95] text-balance text-paper uppercase"
             >
-              {TITLE.map((c, i) => (
-                <span
-                  key={i}
-                  className="relative inline-grid"
-                  style={{ whiteSpace: "pre" }}
-                >
-                  {/* the final glyph reserves the width; the scrambling glyph sits on top */}
-                  <span className="invisible col-start-1 row-start-1">{c}</span>
-                  <span
-                    data-glyph
-                    className="col-start-1 row-start-1 text-center data-[locked='']:text-fern"
-                  >
-                    {c}
-                  </span>
-                </span>
-              ))}
-            </p>
+              <span className="sr-only">{NERC.heading}</span>
+              <span aria-hidden>
+                {TITLE_WORDS.map((w, wi) => (
+                  <Fragment key={wi}>
+                    {wi > 0 && " "}
+                    <span className="inline-block whitespace-nowrap">
+                      {w.split("").map((c, i) => (
+                        <span key={i} className="relative inline-grid">
+                          {/* the final glyph reserves the width; the scrambling glyph sits on top */}
+                          <span className="invisible col-start-1 row-start-1">{c}</span>
+                          <span
+                            data-glyph
+                            className="col-start-1 row-start-1 text-center data-[locked='']:text-fern"
+                          >
+                            {c}
+                          </span>
+                        </span>
+                      ))}
+                    </span>
+                  </Fragment>
+                ))}
+              </span>
+            </h1>
           </div>
 
           {/* Above the scan line: the requirement it introduces (hidden until the sweep) */}

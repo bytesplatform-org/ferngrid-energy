@@ -5,7 +5,7 @@ import { getSiteContent } from "@/lib/site/content";
 import poster from "@/public/hero/poster.jpg";
 import { Block } from "../content/block";
 import { HeroStage } from "./hero-stage";
-import { HeroAnnotations, LlcRing } from "./hero-annotations";
+import { HeroAnnotations } from "./hero-annotations";
 import { MonoLink, PillLink, cx } from "../ui/primitives";
 
 const POSTER_ALT =
@@ -15,6 +15,7 @@ const POSTER_ALT =
 export async function Hero() {
   const { home, media } = await getSiteContent();
   const { hero } = home;
+  const HEADING_WORDS = hero.heading.split(" ");
   /** The verbatim tagline, split into its two display lines of words. */
   const TAGLINE_WORDS = hero.tagline.split(" ");
   const TAGLINE = [TAGLINE_WORDS.slice(0, 4), TAGLINE_WORDS.slice(4)];
@@ -53,7 +54,7 @@ export async function Hero() {
       </p>
 
       {/*
-        Centre: wordmark (h1) and tagline. With motion, only the wordmark shows at
+        Centre: the H1 lockup and the tagline. With motion, only the lockup shows at
         first; scrolling blurs it out and blurs the tagline in word by word in the
         same spot (see HeroStage). Without JS / under reduced motion both are
         simply stacked.
@@ -62,52 +63,27 @@ export async function Hero() {
         data-hero-text
         className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-10 px-5 pt-16 text-center md:gap-14"
       >
-        <div data-hero-wordmark className="relative">
+        {/* lg: as tall as the old wordmark lockup, so the callouts (placed by % of this box) keep their spread */}
+        <div data-hero-wordmark className="relative lg:flex lg:min-h-[22vw] lg:items-center">
           <HeroAnnotations />
           {/*
-            Balanced lockup: a semibold FERNGRID over a light ENERGY, sized so both
-            lines run the same width; LLC sits as a fern badge on a full-width rule.
+            The page's H1 is the lockup itself (it replaced "FernGrid Energy LLC";
+            editable as "Main heading (H1)" in the admin). Kept about as wide as
+            the old wordmark so the callouts on either side stay on screen.
           */}
-          {/* The H1 (for search engines and screen readers); the wordmark below is what shows. */}
-          <h1 id="hero-title" className="sr-only">
-            {hero.heading}
-          </h1>
-          <div
-            aria-hidden
-            className="font-display inline-flex flex-col items-stretch uppercase"
+          <h1
+            id="hero-title"
+            className="font-display max-w-[21ch] text-[clamp(2.25rem,4.4vw,6rem)] leading-[0.92] font-semibold tracking-[0.03em] text-balance uppercase"
           >
-            <span
-              data-wm-line
-              className="block text-center text-[clamp(3rem,9.6vw,11rem)] leading-[0.86] font-semibold tracking-[0.06em]"
-            >
-              FernGrid
-            </span>{" "}
-            <span
-              data-wm-line
-              className="block text-center text-[clamp(4rem,12.8vw,14.7rem)] leading-[0.86] font-normal tracking-[0.04em]"
-            >
-              Energy
-            </span>{" "}
-            <span
-              data-wm-llc
-              className="mt-[clamp(0.75rem,1.6vw,1.75rem)] flex items-center gap-[clamp(0.75rem,1.4vw,1.5rem)]"
-            >
-              <span
-                aria-hidden
-                className="h-px flex-1 bg-gradient-to-r from-transparent to-paper/80"
-              />
-              <span className="relative">
-                <LlcRing />
-                <span className="relative block rounded-full bg-fern px-[1.1em] py-[0.5em] pl-[1.55em] font-mono text-[clamp(0.75rem,1vw,1.05rem)] font-medium tracking-[0.45em] text-carbon shadow-[0_8px_24px_-12px_rgb(0_0_0/0.6)]">
-                  LLC
+            {HEADING_WORDS.map((w, i) => (
+              <Fragment key={i}>
+                {i > 0 && " "}
+                <span data-wm-line className={cx("inline-block", /BAL-?\s?007-1/i.test(w) && "text-fern")}>
+                  {w}
                 </span>
-              </span>
-              <span
-                aria-hidden
-                className="h-px flex-1 bg-gradient-to-l from-transparent to-paper/80"
-              />
-            </span>
-          </div>
+              </Fragment>
+            ))}
+          </h1>
         </div>
 
         <div

@@ -63,8 +63,7 @@ function Hero() {
   return (
     <>
       <SectionCard title="Title" description={where("about", "hero")}>
-        <TextField label="Title" path={["about", "title"]} className="md:max-w-md" hint="The giant word the camera flies through." />
-        <TextField label="Main heading (H1)" path={["about", "heading"]} hint="Read by search engines and screen readers; not shown on screen." />
+        <TextField label="Main heading (H1)" path={["about", "heading"]} hint="The giant title the camera flies through." />
         <TextAreaField label="Founding sentence" path={["about", "hero", "statement"]} rows={3} hint="Revealed behind the title as you scroll." />
         <StringListField
           label="Highlighted words"

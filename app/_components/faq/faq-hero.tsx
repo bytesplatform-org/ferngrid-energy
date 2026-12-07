@@ -279,30 +279,26 @@ export function FaqHero({
 
           {/* Title */}
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-5">
-            <h1 id="faq-title" className="sr-only">
-              {FAQ.heading}
-            </h1>
-            <p
-              aria-hidden
+            {/* The page's H1 is the big title. */}
+            <h1
+              id="faq-title"
               data-fqh-title
-              className="font-condensed max-w-[12ch] text-center text-[clamp(3.4rem,10.5vw,11rem)] leading-[0.86] text-paper uppercase md:max-w-none"
+              className="font-condensed max-w-[20ch] text-center text-[clamp(2.4rem,7.2vw,8.5rem)] leading-[0.86] text-balance text-paper uppercase"
             >
-              {FAQ.title.split(" ").map((w, i) => (
-                <Fragment key={i}>
-                  {i > 0 && " "}
-                  <span
-                    className={cx(
-                      "inline-block overflow-hidden pb-[0.04em] align-bottom",
-                      i === 2 && "md:block",
-                    )}
-                  >
-                    <span data-fqh-word className="inline-block">
-                      {w}
+              <span className="sr-only">{FAQ.heading}</span>
+              <span aria-hidden>
+                {FAQ.heading.split(" ").map((w, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && " "}
+                    <span className="inline-block overflow-hidden pb-[0.04em] align-bottom">
+                      <span data-fqh-word className="inline-block">
+                        {w}
+                      </span>
                     </span>
-                  </span>
-                </Fragment>
-              ))}
-            </p>
+                  </Fragment>
+                ))}
+              </span>
+            </h1>
           </div>
 
           {/* Bottom bar */}

@@ -20,8 +20,7 @@ export function ContactEditor() {
       <SectionTabs>
         <SectionPanel id="intro">
           <SectionCard title="Intro" description={where("contact", "intro")}>
-            <TextField label="Page title" path={["contact", "title"]} className="md:max-w-sm" />
-            <TextField label="Main heading (H1)" path={["contact", "heading"]} hint="Read by search engines and screen readers; not shown on screen." />
+            <TextField label="Main heading (H1)" path={["contact", "heading"]} hint="The giant title in the hero." />
             <TextAreaField label="Introduction" path={["contact", "intro"]} rows={3} hint="Also the page's search description." />
             <TextField label="Closing line" path={["contact", "outro"]} />
           </SectionCard>

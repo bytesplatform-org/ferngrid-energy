@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef } from "react";
+import { Fragment, useRef } from "react";
 import { Block } from "../content/block";
 import { useContent } from "../content/content-provider";
 import { useMediaImage } from "../content/media";
@@ -143,25 +143,28 @@ export function ContactHero() {
         <div className="absolute inset-x-0 top-0 h-svh min-h-[600px]">
           {/* Title */}
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-5 [perspective:900px]">
-            <h1 id="contact-title" className="sr-only">
-              {CONTACT.heading}
-            </h1>
-            <p
-              aria-hidden
+            {/* The page's H1 is the big title ("Main heading (H1)" in the admin). */}
+            <h1
+              id="contact-title"
               data-ch-title
-              className="font-condensed text-[clamp(4.2rem,16vw,17rem)] leading-[0.85] whitespace-nowrap text-paper uppercase will-change-transform"
+              className="font-condensed max-w-[16ch] text-center text-[clamp(2.8rem,10vw,11rem)] leading-[0.85] text-balance text-paper uppercase will-change-transform"
             >
-              {CONTACT.title.split("").map((c, i) => (
-                <span
-                  key={i}
-                  data-ch-letter
-                  className="inline-block"
-                  style={{ whiteSpace: "pre" }}
-                >
-                  {c}
-                </span>
-              ))}
-            </p>
+              <span className="sr-only">{CONTACT.heading}</span>
+              <span aria-hidden>
+                {CONTACT.heading.split(" ").map((w, wi) => (
+                  <Fragment key={wi}>
+                    {wi > 0 && " "}
+                    <span className="inline-block whitespace-nowrap">
+                      {w.split("").map((c, i) => (
+                        <span key={i} data-ch-letter className="inline-block">
+                          {c}
+                        </span>
+                      ))}
+                    </span>
+                  </Fragment>
+                ))}
+              </span>
+            </h1>
           </div>
 
           {/* Bottom bar */}
