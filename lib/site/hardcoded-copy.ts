@@ -16,7 +16,7 @@ import type { FormDef } from "@/lib/forms/types";
  * HARDCODE_SEO_COPY to false (or delete this file and its two call sites:
  * lib/site/content.ts and lib/forms/public.ts) so the database drives them again.
  */
-export const HARDCODE_SEO_COPY = true;
+export const HARDCODE_SEO_COPY = false;
 
 /** Forces Home's Our Software / Our Services title, paragraph and highlights to the code copy. */
 export function withHardcodedHome(content: SiteContent): SiteContent {
