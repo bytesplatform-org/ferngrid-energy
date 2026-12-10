@@ -105,12 +105,12 @@ export const HOME = {
     /** Giant background word along the bottom edge of the Training panel (label). */
     bigWord: "Training",
     title: "Training Services",
-    body: "FernGrid Energy provides comprehensive training and resources to help customers confidently use FEST, allowing them to study their power system’s fuel security for NERC BAL-007-1 Near Term ERAs. Offerings include detailed FEST documentation, on-demand demonstration videos, and General Power Systems Training tailored to your needs by request. Equip your team with the practical knowledge and skills to effectively use FEST, evaluate fuel security, and navigate the challenges of today’s evolving grid.",
+    body: "FernGrid Energy provides comprehensive training and resources to help customers confidently use FEST, allowing them to study their power system’s fuel security for NERC BAL-007-1 Near-Term ERAs. Offerings include detailed FEST documentation, on-demand demonstration videos, and General Power Systems Training tailored to your needs by request. Equip your team with the practical knowledge and skills to effectively use FEST, evaluate fuel security, and navigate the challenges of today’s evolving grid.",
   },
 
   closing: {
     lines: ["At FernGrid Energy,", "we believe reliable software", "starts with reliable engineering."],
-    body: "Schedule a 30-minute technical consultation to review your current NERC BAL-007-1 Near Term ERA workflow and explore the possibilities of our Fuel and Energy Security Tool.",
+    body: "Schedule a 30-minute technical consultation to review your current NERC BAL-007-1 Near-Term ERA workflow and explore the possibilities of our Fuel and Energy Security Tool.",
     buttons: {
       explore: { label: "Explore FEST ➔", href: ROUTES.fest },
       contact: { label: "Contact Us", href: ROUTES.contact },
@@ -227,7 +227,7 @@ export const FRAGMENTS = {
   /** From the ERA-difference paragraph. */
   enoughEnergy: "Enough energy for every hour.",
   /** From the BAL-007-1 requirements paragraph (client-edited: no "level 2 and 3"). */
-  eeaForecast: "These Near Term ERAs must forecast Energy Emergency Alerts.",
+  eeaForecast: "These Near-Term ERAs must forecast Energy Emergency Alerts.",
   /** Fuel and Energy Security Tool (FEST), from the Our Software paragraph. */
   festName: "Fuel and Energy Security Tool",
   /** Sub-steps lifted from the Our Services paragraph. */

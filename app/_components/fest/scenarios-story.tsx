@@ -98,7 +98,7 @@ function StaticLayout() {
 }
 
 /**
- * FEST page — Fuel and Energy Security Tool (FEST) and Near Term ERAs, pinned in
+ * FEST page — Fuel and Energy Security Tool (FEST) and Near-Term ERAs, pinned in
  * two parts under one heading and one paragraph (the scenarios paragraph, dimmed;
  * each part lights its half — Revision 3, client request):
  * 1. "…developed from expected system conditions": a Base Scenario in the middle,
