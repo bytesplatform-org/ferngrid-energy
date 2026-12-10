@@ -33,7 +33,7 @@ export async function getContactForm(): Promise<FormDef> {
   }
 }
 
-/** Published forms other than the contact form (for /forms/{id} and the sitemap). */
+/** Published forms other than the contact form (for /forms/{id}; the sitemap reads its own uncached list). */
 export async function listPublishedForms(): Promise<{ id: string; updatedAt?: string }[]> {
   "use cache";
   cacheLife("max");
