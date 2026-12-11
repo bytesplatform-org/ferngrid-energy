@@ -267,18 +267,19 @@ export function OurSoftware() {
           ))}
         </p>
 
-        {/* Heading + paragraph */}
+        {/* Heading + paragraph. Sizes are capped by the screen height too (svh), so
+            the long SEO heading and paragraph still fit a short laptop screen. */}
         <div className="absolute inset-0 flex flex-col justify-center px-5 pt-20 pb-8 md:px-10 lg:pt-24">
           <div className="w-[min(88vw,640px)] lg:w-[44vw] lg:max-w-[760px]">
             <Block
               path={["home", "ourSoftware", "title"]}
               as="h2"
               attrs={{ id: "our-software-title" }}
-              className="font-condensed text-[clamp(2.5rem,6vw,6.5rem)] leading-[0.9] text-paper uppercase"
+              className="font-condensed text-[clamp(2.25rem,min(6vw,10svh),6.5rem)] leading-[0.9] text-paper uppercase"
             >
             <h2
               id="our-software-title"
-              className="font-condensed text-[clamp(2.5rem,6vw,6.5rem)] leading-[0.9] text-paper uppercase"
+              className="font-condensed text-[clamp(2.25rem,min(6vw,10svh),6.5rem)] leading-[0.9] text-paper uppercase"
             >
               {ourSoftware.title.split(" ").map((w, i) => (
                 <Fragment key={w}>
@@ -296,11 +297,11 @@ export function OurSoftware() {
             <Block
               path={["home", "ourSoftware", "body"]}
               attrs={{ "data-sw-para": "" }}
-              className="font-display mt-5 text-[clamp(1.35rem,2.3vw,2.6rem)] leading-[1.16] text-paper md:mt-7"
+              className="font-display mt-5 text-[clamp(1.15rem,min(2.3vw,3.5svh),2.6rem)] leading-[1.16] text-paper md:mt-7"
             >
             <p
               data-sw-para
-              className="font-display mt-5 text-[clamp(1.35rem,2.3vw,2.6rem)] leading-[1.16] text-paper md:mt-7"
+              className="font-display mt-5 text-[clamp(1.15rem,min(2.3vw,3.5svh),2.6rem)] leading-[1.16] text-paper md:mt-7"
             >
               {words.map(({ w, hi }, i) => (
                 <Fragment key={i}>
